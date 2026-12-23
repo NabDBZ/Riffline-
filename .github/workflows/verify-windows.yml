@@ -1,0 +1,53 @@
+name: Test Windows installation
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [.github/workflows/verify-windows.yml]
+  workflow_run:
+    workflows: [Riffline desktop]
+    types: [completed]
+    branches: [main]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  setup:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - name: Get the Windows package from the main branch
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: |
+          $repo = $env:GITHUB_REPOSITORY
+          $runId = $env:RUN_ID
+          if (!$runId) {
+            $runId = gh run list --repo $repo --branch main --workflow release.yml --event push --limit 1 --json databaseId --jq '.[0].databaseId'
+          }
+          if ($runId -notmatch '^[0-9]+$') { throw 'No release run found' }
+          gh run download $runId --repo $repo --name windows --dir package
+          if ($LASTEXITCODE -ne 0) { throw 'Missing Windows package' }
+          Get-FileHash .\package\Riffline-Windows-x64.exe
+      - name: Install, verify both shortcuts and run the installed game
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $setup = Start-Process -PassThru -FilePath .\package\Riffline-Windows-x64.exe -ArgumentList '/S'
+          if (!$setup.WaitForExit(120000) -or $setup.ExitCode -ne 0) { throw 'Setup failed' }
+          $shell = New-Object -ComObject WScript.Shell
+          $desktop = [Environment]::GetFolderPath('DesktopDirectory')
+          $programs = [Environment]::GetFolderPath('Programs')
+          foreach ($directory in @($desktop, $programs)) {
+            $link = Get-ChildItem -Path $directory -Filter 'Riffline.lnk' -Recurse | Select-Object -First 1
+            if (!$link) { throw "Shortcut missing in $directory" }
+            $exe = $shell.CreateShortcut($link.FullName).TargetPath
+            if (!(Test-Path -LiteralPath $exe)) { throw 'Shortcut target missing' }
+            Write-Host "$($link.FullName) -> $exe"
+          }
+          $game = Start-Process -FilePath $exe -ArgumentList '--riffline-smoke' -PassThru
+          if (!$game.WaitForExit(110000) -or $game.ExitCode -ne 0) { throw 'Installed game failed' }
+          Write-Host 'Installed Riffline passed the offline smoke test.'
