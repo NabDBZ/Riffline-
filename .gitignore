@@ -1,0 +1,29 @@
+# Builds and local state
+.DS_Store
+dist/
+build/
+node_modules/
+*.app/
+*.exe
+*.dmg
+*.pkg
+*.log
+.env*
+*.pem
+*.p12
+*.mobileprovision
+*.key
+# A personal music library never belongs in a release.
+Library/
+benchmark.flac
+focus-*
+freeze.js
+library.js
+*.flac
+*.mp3
+*.m4a
+*.ogg
+*.aac
+*.wav
+!game/sfx/*.wav
+!game/*.wav
