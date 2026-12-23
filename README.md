@@ -1,8 +1,18 @@
 # Riffline · Port-Cassette
 
-Jeu de guitare rythmique en français. Douze compositions originales, trois rôles, des concerts libres, un tutoriel, une tournée, la Survie, la saison 1 et une loge pour personnaliser ses artistes.
+Jeu de guitare rythmique hors ligne en français et en anglais. Joue en solo, en rythmique ou à la basse sur douze compositions originales ou sur tes propres morceaux.
 
 **[Télécharger les installateurs pour Windows et Mac](https://github.com/NabDBZ/Riffline-/releases/latest)**
+
+![Billie Pop joue au Colisée devant les premiers rangs, sur Chrome en feu](docs/concert.png)
+
+## En concert dans la version 4.6.3
+
+- Retrouve ton personnage, sa tenue et sa guitare au centre de 29 scènes. Quand la foule s’emballe, la caméra se rapproche de l’artiste en gardant les cinq voies visibles.
+- En Survie ou en Duel libre, surveille les gestes des 12 boss et joue les notes marquées pour contrer leurs attaques.
+- Découvre la saison 1 depuis l’accueil, récupère tes récompenses en une seule fois et personnalise ton artiste dans la Loge.
+
+## Installation
 
 | Plateforme | Installation |
 | --- | --- |
@@ -29,4 +39,4 @@ Les outils de développement et le réseau servent uniquement à préparer les d
 
 Les installateurs sont écrits dans `dist`. Le code du jeu est commun aux deux éditions. Le dossier `mac` contient l’hôte Cocoa/WebKit et le pilote de lecture du récepteur Kramer. Le dossier `win` contient l’hôte Electron qui embarque son moteur, le sélecteur de fichiers et la persistance locale.
 
-La [compilation de publication](.github/workflows/release.yml) construit les deux versions quand le fichier VERSION change sur main. Les tests vérifient les 108 partitions, les ressources, la lecture locale et la manette simulée. Le test du programme Windows ouvre le jeu compilé, charge le catalogue, la foule et le modèle 3D dans un profil provisoire.
+La [compilation de publication](.github/workflows/release.yml) construit les deux versions quand le fichier VERSION change sur main. Les tests vérifient les 108 partitions, les 29 scènes, les modèles des sept nouveaux artistes, les attaques des boss, la lecture locale et la manette simulée. Le test du programme Windows ouvre le jeu compilé, charge le catalogue, la foule et le modèle 3D dans un profil provisoire.

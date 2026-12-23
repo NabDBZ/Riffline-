@@ -14,7 +14,7 @@ const key='checkpoint3'
 const pad=n=>String(n).padStart(2,'0')
 const stamp=()=>{const d=new Date();return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()}
 function daily(){
- const day=stamp(),pool=Music.catalog
+ const day=stamp(),pool=window.archive3.length?window.archive3:Music.catalog
  return {day,s:pool[(day*59+3)%pool.length],boss:(day*5+1)%Foes.list.length,role:day%3}
 }
 let saved=read(key,null),route3=null,choiceKind='saga',candidate=0,duelSong=0,lastPanel=null,config=null
@@ -39,7 +39,7 @@ function hub(at=0){
 }
 function poster(i,tag='',name=''){
  const m=Foes.list[i]
- return '<div class="beast" style="--ink:'+m.color+'"><div class="disk"></div>'+Foes.art(i)+'<div class="slab"><small>'+tag+'</small><strong>'+(name||m.name)+'</strong></div></div>'
+ return '<div class="beast" style="--ink:'+m.color+'"><div class="disk"></div>'+Giants.figure(i)+'<div class="slab"><small>'+tag+'</small><strong>'+(name||m.name)+'</strong></div></div>'
 }
 function hint(i){
  if(page==='persona')return Career.studioTip(i)
@@ -53,15 +53,16 @@ function hint(i){
   const boss=!k?Fight.index(saved):k==='day'?daily().boss:k==='rush'?9:k==='duel'?6:k==='sudden'?3:11
   const tag=!k?'Sauvegarde locale':k==='day'?safe(daily().s.title):k==='sudden'?'Ancienne survie':k==='saga'?'Boss final   /   10':'Arène   /   '+pad(boss+1)
   $('bill').innerHTML=poster(boss,tag,k==='sudden'?'Mort subite':'')
+  RivalMotion.poster()
   $('doorTip').textContent=k?formats[k][2]:'Reprends ta partie au dernier choix sauvegardé. '+Math.ceil(saved.hp)+' PV · '+num(saved.total)+' points.'
  }
 }
-function setup(kind,at,reset=true){
+function setup(kind,at,reset=true,opponent=5){
  const today=daily()
  choiceKind=kind
  if(reset){
   config={diff:cfg.diff,role:kind==='day'?today.role:cfg.role,strum:cfg.strum}
-  candidate=kind==='day'?today.boss:5
+  candidate=kind==='day'?today.boss:wrap(opponent,Foes.list.length)
   duelSong=selected
  }
  const f=formats[kind],i=Object.keys(formats).indexOf(kind)+Number(!!saved)
@@ -75,13 +76,13 @@ function setup(kind,at,reset=true){
  (!day?q('role','Rôle',roles):'<div class="dailyTitle"><h3>'+safe(today.s.title)+'</h3>'+roles[config.role]+' · '+today.s.bpm+' BPM · Record '+num(Career.data.records[dayKey(today.day,config)]||0)+'</div>')+
  q('diff','Niveau',levels)+choice('Jeu',config.strum?'Médiator':'Touches seules',()=>{config.strum=!config.strum;again()})
  const foe=Foes.list[candidate]
- const desc=single||day?Fight.signatures[candidate][2]:f[2]
+ const desc=single||day?Rivals.description(candidate,config):f[2]
  const more=btn('Règles du combat',()=>rules(()=>setup(kind,at,false)))+(!day?btn(icon('add')+' Importer',()=>file('setup')):'')
  const action=btn(icon('play')+(single||day?'Affronter '+foe.name:'Choisir un titre'),()=>{
   if((kind==='saga'||kind==='rush')&&saved)replace()
   else begin()
  },'cta')
- shell('<div class="posterHub"><div class="gates setup">'+title(f[1]+'   /   '+(day?new Date().toLocaleDateString('fr-CA'):'Arène'),f[0])+'<p>'+desc+'</p>'+opts+'<div class="pair">'+more+'</div>'+action+'</div><div class="enemyBill">'+poster(candidate,(single||day?'Attaque · '+Fight.signatures[candidate][0]:'Premier adversaire'))+'</div></div>',at??actions.length-1)
+ shell('<div class="posterHub"><div class="gates setup">'+title(f[1]+'   /   '+(day?new Date().toLocaleDateString('fr-CA'):'Arène'),f[0])+'<p>'+desc+'</p>'+opts+'<div class="pair">'+more+'</div>'+action+'</div><div class="enemyBill">'+poster(candidate,(single||day?'Attaque · '+Rivals.book[candidate][0]:'Premier adversaire'))+'</div></div>',at??actions.length-1)
 }
 function replace(){
  const cancel=()=>setup(choiceKind,undefined,false)
@@ -91,7 +92,7 @@ function replace(){
 function rules(back){
  screen('arenaRules',back,()=>rules(back))
  const row=(n,h,p)=>'<div class="rule"><strong>0'+n+'</strong><div><h3>'+h+'</h3><p>'+p+'</p></div></div>'
- shell(title('Survie    /    Mode d’emploi','Le combat')+'<div class="rules">'+row(1,'Frappe','Attaque à chaque note réussie. Gratte les chevrons dorés pour doubler les dégâts. Les anneaux se jouent sans gratter.')+row(2,'Pare','Suis l’objectif sous le boss. Atteins-le avant la fin de la phrase pour bloquer sa riposte. Les erreurs coûtent aussi des PV.')+row(3,'Décharge','Les notes précises chargent ta jauge. Pleine, elle libère une attaque au prochain accent ou palier de 8 notes.')+row(4,'Achève le boss','Vide sa barre de vie avant la fin du morceau. Après le K.O., enchaîne 12 notes pour gagner 5 000 points sans risquer tes PV.')+row(5,'Équipe-toi','Tu as deux relances d’objets par partie. Active quatre cartes au maximum. Deux de la même famille déclenchent un duo.')+row(6,'Reviens','La partie est sauvegardée entre les concerts. Une défaite termine la série. Ton expérience et tes accessoires restent acquis.')+'</div><div class="actions">'+btn('Compris',back,'cta')+'</div>')
+ shell(title('Survie    /    Mode d’emploi','Le combat')+'<div class="rules">'+row(1,'Frappe','Attaque à chaque note réussie. Gratte les chevrons dorés pour doubler les dégâts. Les anneaux se jouent sans gratter.')+row(2,'Pare','Vise les deux éclats blancs pour contrer et gagner 12 points d’énergie. Le cadenas ferme une couleur. Joue les autres touches.')+row(3,'Décharge','Les notes précises chargent ta jauge. Pleine, elle libère une attaque au prochain accent ou palier de 8 notes.')+row(4,'Achève le boss','Vide sa barre de vie avant la fin du morceau. Après le K.O., enchaîne 12 notes pour gagner 5 000 points sans risquer tes PV.')+row(5,'Équipe-toi','Tu as deux relances d’objets par partie. Active quatre cartes au maximum. Deux de la même famille déclenchent un duo.')+row(6,'Reviens','La partie est sauvegardée entre les concerts. Une défaite termine la série. Ton expérience et tes accessoires restent acquis.')+'</div><div class="actions">'+btn('Compris',back,'cta')+'</div>')
 }
 const dayKey=(day,c)=>['day',day,c.diff,+c.strum].join('.')
 function begin(){
@@ -127,8 +128,8 @@ function roads(preferred=''){
  session=null
  if(r.detour)return Road40.open(r,roadAPI())
  screen('arenaRoad',()=>hub(),()=>roads())
- const ix=Fight.index(r),m=Foes.list[ix],sig=Fight.signatures[ix]
- const lib=songs(),ids=Fight.choose(r,lib,preferred)
+ const ix=Fight.index(r),m=Foes.list[ix],sig=Rivals.book[ix]
+ const lib=songs().filter(Shelf.owned),ids=Fight.choose(r,lib,preferred)
  checkpoint()
  const tracks=ids.map((id,i)=>{
   const s=lib.find(x=>x.id===id),boost=bonus[r.boons[i]]
@@ -136,7 +137,7 @@ function roads(preferred=''){
   return btn(cover(s)+'<div class="songtext"><b>'+safe(s.title)+'</b><small>'+safe(s.artist)+' · '+s.bpm+' BPM · '+Hall.halls[Hall.plan(s).house]+' · '+fmt(Math.round(s.duration))+(count?' · '+count+' notes':'')+'</small></div><div class="plus" style="--gem:'+boost[2]+'">'+boost[0]+'<small>'+boost[1]+'</small></div>',()=>play(s,r.boons[i]),'trackOffer',Audition.tag(s))
  }).join('')
  const actions=btn('Mes cartes · '+r.hand.length+'/4',()=>hand())+btn('Objets · '+r.items.length,()=>pack(roads))+btn('Importer',()=>file('road'))+btn('La loge',()=>Locker.open(()=>roads()))
- shell('<div class="roadWrap" style="--ink:'+m.color+'"><div class="spread">'+title(formats[r.kind][0]+'   /   '+roles[config.role]+'   ·   '+levels[config.diff], 'Concert '+pad(r.at+1)+' <i>/ '+Fight.total(r.kind)+'</i>')+inventory(r)+'</div>'+routeTape(r)+'<div class="roadBody"><div class="offerList"><p>'+(r.event?'<b style="color:'+Road40.events[r.event][2]+'">'+Road40.events[r.event][0]+' · </b>'+Road40.events[r.event][3]:'Choisis un titre et son bonus pour ce combat.')+'</p>'+tracks+'<div class="miniActions">'+actions+'</div><small id="deckStatus">'+(Deck.linked(r)?Deck.linked(r)+' duo(s) actif(s)   /   ':'')+'Partie sauvegardée   ·   Rouge pour revenir</small></div><div class="wanted">'+poster(ix,(Fight.hard(r)?'Élite · ':'')+zones[ix])+'<p><b>'+sig[0]+'  /  </b>'+sig[2]+'</p></div></div></div>')
+ shell('<div class="roadWrap" style="--ink:'+m.color+'"><div class="spread">'+title(formats[r.kind][0]+'   /   '+roles[config.role]+'   ·   '+levels[config.diff], 'Concert '+pad(r.at+1)+' <i>/ '+Fight.total(r.kind)+'</i>')+inventory(r)+'</div>'+routeTape(r)+'<div class="roadBody"><div class="offerList"><p>'+(r.event?'<b style="color:'+Road40.events[r.event][2]+'">'+Road40.events[r.event][0]+' · </b>'+Road40.events[r.event][3]:'Choisis un titre et son bonus pour ce combat.')+'</p>'+tracks+'<div class="miniActions">'+actions+'</div><small id="deckStatus">'+(Deck.linked(r)?Deck.linked(r)+' duo(s) actif(s)   /   ':'')+'Partie sauvegardée   ·   Rouge pour revenir</small></div><div class="wanted">'+poster(ix,(Fight.hard(r)?'Élite · ':'')+zones[ix])+'<p><b>'+sig[0]+'  /  </b>'+Rivals.description(ix,config)+'</p></div></div></div>')
 }
 let fileTarget=''
 function file(where){fileTarget=where;$('import').click()}
@@ -187,6 +188,7 @@ function draft(){
  Deck.draftUI(r,id=>{
   const result=Deck.take(r,id);if(!result)return
   checkpoint()
+  if(result.fresh)Alerts.send('Ajouté à la Loge',[Deck.cards[id].name||Deck.sets[Math.floor(id/2)][0]])
   if(!result.active)hand(r.cards.length-1)
   else roads()
   const note=$('deckStatus')
@@ -194,6 +196,63 @@ function draft(){
   if(!result.active&&$('handNote'))$('handNote').textContent='En réserve. Retire un pouvoir actif avec le vert pour faire de la place.'
  })
 }
+// The same dressed artist stays mounted for the full performance. Only the
+// stage camera moves, so no new GL context or costume load occurs on a hit.
+const footlights=['ff6844','fa41c9','ff4d18','9ebdff','ed882b','ffdc8c','60fbff','ffa230','32eedd','ff97b0','f1b153','9ffbff','ff476b','f83f8d','ffdd69','ffedb6','ff82de','c0ee57','ff9948','ff9eb7','52b6ff','ffcb41','ff64c8','ffc77a','7cffd8','adacff','ff926a','61fff0','ffdb88']
+function concertView(look,house,demo=false){
+ const id=Number.isInteger(house)&&footlights[house]?house:0
+ const style=[16,17,24,25,27].includes(id)?' pixel47':([4,7,8,9,11,15,19,23,28].includes(id)?' soft47':'')
+ const actor=Encore.table[Shop.skin()?.i]?.head
+ const base=actor===0?-.046:actor===1?-.019:actor===2?.002:actor>=3?.028:-.018
+ const fx=demo?'sample47':''
+ return '<div class="concert47 '+fx+style+'" data-venue47="'+id+'" '+(demo?'':'id="concert47"')+' style="--spot47:#'+footlights[id]+';--rise47:'+base*100+'%">'+
+  '<div class="rig47"><i></i><i></i><i></i></div><img alt="" class="plinth47" src="data:image/png;base64,'+window.Podium47[id]+'">'+
+  '<div class="camera47">'+(demo?'':Career.aura(look))+Shop.display(look,true)+'</div>'+
+  '<div class="lamps47"></div></div>'
+}
+function direct(g,t,view){
+ const lens=g.lens47
+ if(!lens)return
+ const {node}=lens
+ const span=60/(g.song.bpm||120),beat=t/span,rate=g.rate||1
+ const motion=g.fx>0&&!lens.reduced.matches
+ const live=t>=g.from&&!g.waiting&&motion
+ if(beat<lens.last-.1){lens.start=-100;lens.next=beat;lens.hot=false}
+ lens.last=beat
+ // Hysteresis prevents a marginal crowd from rapidly retriggering the camera.
+ const high=g.crowd>=.85||(g.crowd>=.735&&lens.hot)
+ const accent=g.highlight>t-.55&&g.highlight<=t+.14
+ const rush=g.boost>t,peak=high&&g.combo>=8
+ const guard=!!view&&['warn','attack'].includes(view.step)
+ if(live&&beat>=lens.next&&!guard&&(peak||accent&&g.crowd>=.69||rush&&g.combo>=5)){
+  lens.start=beat
+  lens.length=g.fight?4:rush||accent?7:5
+  lens.next=beat+(g.fight?18:13)
+  lens.sign*=-1
+ }
+ lens.hot=high
+ const age=beat-lens.start
+ const ease=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)}
+ const close=live&&!guard&&g.crowd>.51&&g.combo?ease(age/.88)*ease((lens.length-age)/1.47):0
+ const dt=Math.min(.075,Math.max(0,(beat-lens.prev)*span/rate))
+ lens.prev=beat
+ lens.zoom=motion?lens.zoom+(close-lens.zoom)*(1-Math.exp(-dt*13)):0
+ const zoom=lens.zoom<.003?0:lens.zoom
+ if(!zoom)lens.zoom=0
+ g.focus47=zoom
+ g.pan47=zoom*lens.sign
+ const strength=motion?Math.max(0,Math.min(1,(g.crowd-.32)*1.42)):0
+ const power=Math.round((strength*.68+.32*zoom)*30)
+ if(power!==lens.power){lens.power=power;node.style.setProperty('--hall47',(power/30).toFixed(3))}
+ if(zoom!==lens.shown){
+  lens.shown=zoom
+  node.style.setProperty('--close47',zoom.toFixed(3))
+  node.style.setProperty('--pan47',(g.pan47*1.55).toFixed(2)+'%')
+ }
+ if(lens.reveal!==(high&&motion)){lens.reveal=high&&motion;node.classList.toggle('roar47',lens.reveal)}
+}
+
+
 function bind(g){
  const r=route3,look=mode==='arena'?Deck.outfit(r):Career.data.look
  const overlay=$('battle')
@@ -202,21 +261,24 @@ function bind(g){
  overlay.innerHTML=''
  overlay.style.setProperty('--riff-beat',Math.round(60000/(g.song.bpm*g.rate))+'ms')
  if(mode!=='arena'){
-  if(mode==='season'||mode==='overdrive'||mode==='arcade'||mode==='tour'||mode==='survival')overlay.innerHTML='<div class="artistIcon live33" style="--ink:'+Avatar.colors[look.paint]+'">'+Career.aura(look)+Shop.display(look,true)+'<b class="stageAlias">'+safe(Career.musician().name)+'</b></div>'
+  if(mode==='season'||mode==='overdrive'||mode==='arcade'||mode==='tour'||mode==='survival'||mode==='practice')overlay.innerHTML=concertView(look,g.house)
+  g.lens47={node:$('concert47'),reduced:matchMedia('(prefers-reduced-motion: reduce)'),next:-99,last:-99,prev:0,zoom:0,start:-99,length:0,sign:-1};Stage.place47(g.lens47.node);if(!g.lens47.node)g.lens47=null
   Music.pedals?.(mode==='tutorial'?[]:[Career.pedals[look.pedal]].filter(Boolean))
   return
  }
  Music.pedals?.(r.items.filter(k=>Career.pedals.includes(k)))
- const b=g.fight=Fight.begin(r,g.notes,r.active)
+ const b=g.fight=Fight.begin(r,g.notes,r.active,{bpm:g.song.bpm,role:g.role,chords:cfg.chords40!==false})
+ g.maxUnits=Rivals.units(g.notes)
  if(r.items.includes('flex'))g.window+=.02*g.rate
  const m=Foes.list[b.boss],c=Avatar.colors[look.paint]
  overlay.style.setProperty('--boss',m.color)
  overlay.dataset.boss=b.boss
  function fighter(mine,ink,art,name){
   const id=mine?'me':'foe'
-  return '<div class="fighter '+id+'" style="--ink:'+ink+'"><div class="badgeLife"><div class="spread"><strong>'+name+'</strong><b id="'+id+'HP"></b></div><div class="life"><i id="'+id+'Life"></i></div></div><div class="headShot" id="'+id+'Portrait">'+art+'</div><strong id="'+id+'Damage" class="number"></strong><div class="counter"><b id="'+id+'Alert"></b><span id="'+id+'Tip"></span><div class="life"><i id="'+id+'Wave"></i></div></div></div>'
+  return '<div class="fighter '+id+'" style="--ink:'+ink+'"><div class="badgeLife"><div class="spread"><strong>'+name+'</strong><b id="'+id+'HP"></b></div><div class="life"><i id="'+id+'Life"></i></div></div><div class="headShot" id="'+id+'Portrait">'+art+'</div>'+(mine?'':'<div id="rivalSpeech"></div>')+'<strong id="'+id+'Damage" class="number"></strong><div class="counter"><b id="'+id+'Alert"></b><span id="'+id+'Tip"></span><div class="life"><i id="'+id+'Wave"></i></div></div></div>'
  }
- overlay.innerHTML=fighter(true,c,Career.aura(look)+Shop.display(look,true),safe(Career.musician().name))+fighter(false,m.color,Foes.art(b.boss),m.short||m.name)
+ overlay.innerHTML=concertView(look,g.house)+fighter(true,c,'',safe(Career.musician().name))+fighter(false,m.color,Giants.figure(b.boss),m.short||m.name)
+ g.lens47={node:$('concert47'),reduced:matchMedia('(prefers-reduced-motion: reduce)'),next:-99,last:-99,prev:0,zoom:0,start:-99,length:0,sign:-1};Stage.place47(g.lens47.node);if(!g.lens47.node)g.lens47=null
  tick(g)
 }
 function animate(id,k,duration){
@@ -228,12 +290,12 @@ function animate(id,k,duration){
 function reaction(kind,strength,message){
  const friendly=kind==='miss'||kind==='block',target=friendly?'me':'foe'
  const id=target+'Damage',e=$(id)
- Stage.attack?.(kind,strength)
+ Stage.attack?.(kind==='reflect'?'burst':kind,strength)
  if(!e)return
  const isKO=kind==='ko',large=['burst','block','ko'].includes(kind)||message.startsWith('Phase')
  e.textContent=message;e.style.color=kind==='block'?'#a4ff94':kind==='miss'?'#ff6a61':kind==='hit'?'white':'#ffe282'
  animate(id,[{opacity:1,transform:'scale(.6)'},{opacity:1,transform:'translateY(-1vh) scale('+(large?1.26:1)+')',offset:.25},{opacity:isKO?1:0,transform:'translateY(-4vh) scale(1)'}],large?840:365)
- animate(target+'Portrait',[{filter:'brightness(2.4)',transform:'rotate('+(friendly?-5:6)+'deg) scale(1.08)'},{filter:isKO?'grayscale(1) brightness(.45)':'none',transform:isKO?'rotate(12deg) scale(.8)':'none'}],large?560:150)
+ if(friendly||isKO)animate(target+'Portrait',[{filter:'brightness(2.4)',transform:'rotate('+(friendly?-5:6)+'deg) scale(1.08)'},{filter:isKO?'grayscale(1) brightness(.45)':'none',transform:isKO?'rotate(12deg) scale(.8)':'none'}],large?560:150)
  if(isKO){
   const b=session?.fight
   if(b)animate('foePortrait',Foes.finisher(b.boss),960)
@@ -246,10 +308,17 @@ function scene(g){
  const look=g.look
  return {boss:b.boss,hp:b.hp/b.maxHP,enemy:b.enemy/b.max,charge:b.charge/b.capacity,phase:b.phase,color:Foes.list[b.boss].color,trail:look.trail,power:Math.min(1,.12*b.r.items.length+Math.min(g.combo/32,.55))}
 }
-function tick(g){
+function tick(g,t=0,view=null){
+ direct(g,t,view)
  const b=g.fight
- if(!b)return
+ if(!b){delete $('mission').dataset.move;return}
  Fight.pulse(b,g)
+ if(b.ko&&!b.restored)Rivals.retire(g,t)
+ RivalMotion.tick(b,g,t,view)
+ const mission=$('mission')
+ if(view){
+  if(mission.dataset.move!==view.step)mission.dataset.move=view.step
+ }else if(mission.dataset.move)delete mission.dataset.move
  const w=b.waves[b.wave],r=b.r
  const el=$('foePortrait'),state=b.ko?'ko':b.effect||('phase'+b.phase)
  if(el.dataset.phase!==state)el.dataset.phase=state
@@ -259,13 +328,13 @@ function tick(g){
  meter('meWave',b.charge/b.capacity)
  textAt('meAlert',b.ko?'Rappel':b.charge>=b.capacity?'Décharge prête':'Énergie   '+Math.floor(b.charge/b.capacity*100)+' %')
  textAt('meTip',b.ko?(b.encoreBest>=12?'Bonus +5 000':'Série '+b.encore+' / 12'):b.shield?'Bouclier ×'+b.shield:b.charge>=b.capacity?'Vise un accent':r.hand?.length?b.bursts+' déch. · '+r.hand.length+' cartes':b.bursts+' décharge'+(b.bursts>1?'s':''))
- textAt('foeAlert',b.ko?'K.O.':w?Fight.signatures[w.type][1]+'  '+w.value+' / '+w.need:'Fin de phrase')
- const cue=b.burn?'Feu ×'+b.burn:b.shards?'Armure ×'+b.shards:b.silent?'Son coupé':b.effect?Fight.signatures[b.boss][0]:'Riposte'
- textAt('foeTip',b.ko?'12 de suite · +5 000':w?(w.value>=w.need?'Parade prête':cue+' · '+(w.stop-g.idx)+' notes'):'')
- $('foeAlert').style.color=w&&w.value>=w.need?'#a5ff77':''
- meter('foeWave',b.ko||!w?0:(g.idx-w.start)/(w.stop-w.start))
+ textAt('foeAlert',b.ko?'K.O.':view?.step==='counter'?'Étourdi !':view&&w?'Contre  '+w.move.hits+' / '+w.move.need:w?Fight.signatures[w.type][1]+'  '+w.value+' / '+w.need:'Fin de phrase')
+ const cue=b.burn?'Feu ×'+b.burn:b.shards?'Armure ×'+b.shards:b.silent?'Son coupé':b.effect?Rivals.book[b.boss][0]:'Riposte'
+ textAt('foeTip',b.ko?'12 de suite · +5 000':view?.step==='counter'?'Riposte annulée':w?(w.disarmed||w.value>=w.need?'Parade prête':cue+' · '+(w.stop-g.idx)+' notes'):'')
+ $('foeAlert').style.color=w&&(w.disarmed||w.value>=w.need)?'#a5ff77':''
+ meter('foeWave',view?.step==='counter'?view.energy:b.ko||!w?0:view?w.move.hits/w.move.need:(g.idx-w.start)/(w.stop-w.start))
  hud.classList.toggle('danger',b.hp<=22&&!b.ko)
- textAt('mission',formats[r.kind][0]+'  /  '+pad(r.at+1)+' · '+(b.ko?'K.O.':b.effect?Fight.signatures[b.boss][0]:(b.danger?'Élite · ':'')+'Phase '+b.phase))
+ textAt('mission',view?Rivals.hint(b,view):formats[r.kind][0]+'  /  '+pad(r.at+1)+' · '+(b.ko?'K.O.':b.effect?Rivals.book[b.boss][0]:(b.danger?'Élite · ':'')+'Phase '+b.phase))
 }
 function judge(g,n,kind,perfect){if(g.fight)Fight.judge(g.fight,g,n,kind,perfect,reaction)}
 function tail(g,success){if(g.fight)Fight.hold(g.fight,success,reaction)}
@@ -273,7 +342,7 @@ function recapFight(g){
  const b=g.fight
  if(!b)return ''
  const w=b.waves[b.wave]
- return '<div class="pauseRule">'+Foes.list[b.boss].name+' · '+Math.ceil(b.enemy*10)+' PV restants<br>'+(b.ko?'K.O. · Profite du rappel !':w?Fight.signatures[w.type][2]:'')+'</div>'
+ return '<div class="pauseRule">'+Foes.list[b.boss].name+' · '+Math.ceil(b.enemy*10)+' PV restants<br>'+(b.ko?'K.O. · Profite du rappel !':w?Rivals.description(b.boss,b.r.config)+' · Vise les doubles éclats blancs pour contrer.':'')+'</div>'
 }
 function result(g){
  const r=route3,b=g.fight
@@ -296,7 +365,7 @@ function result(g){
  }
  if(cfg.crowd)Music.crowd(won?'cheer':'boo',.54*cfg.crowd/100)
  const heading=!won?'Défaite':end&&long?'Légende !':'K.O. !'
- const detail=r.hand?.length?' Cartes +'+Math.round(b.cardDamage*10)+' dégâts, +'+Math.round(b.cardHeals)+' PV':''
+ const detail=' · '+b.counters+' contre'+(b.counters>1?'s':'')+(r.hand?.length?' Cartes +'+Math.round(b.cardDamage*10)+' dégâts, +'+Math.round(b.cardHeals)+' PV':'')
  const reason=won?long&&!end?'+'+gold+' jetons · '+Math.ceil(r.hp)+' PV pour la suite.':long?'Tous les boss sont tombés.':first?'Défi réussi · Bonus du jour obtenu':'Combat gagné':b.hp<=0?'Tu as perdu tous tes PV.':'Il restait '+Math.ceil(b.enemy*10)+' PV au boss à la fin du titre.'
  const view=()=>{
   screen('arenaResult',()=>won&&long&&!end?reward():hub(),view)
@@ -313,5 +382,5 @@ function arrive(){
  if(window.overdriveStart)return window.overdriveStart()
  home(2)
 }
-return {arrive,hand,draft,state,hub,setup,roads,restore,leave,result,bind,judge,tail,scene,tick,hint,recapFight,fileDone,reward,pack,play,resume}
+return {concertView,arrive,hand,draft,state,hub,setup,roads,restore,leave,result,bind,judge,tail,scene,tick,hint,recapFight,fileDone,reward,pack,play,resume}
 })()

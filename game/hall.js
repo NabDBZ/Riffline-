@@ -85,7 +85,7 @@ function screen(at=0){
  const dots=halls.map((h,i)=>i>=16&&i!==p.house&&!Shop.available(i-16)?'':'<i class="'+(i===p.house?'now':'')+'"></i>').join('')
  const label=fitting>=10&&!Shop.available(fitting)?'Passe de saison':fitting>=0?'Essai boutique':String(p.house+1).padStart(2,'0')+' / '+halls.length
  const head='<div class="halltitle"><small>'+label+' · '+tags[p.house]+'</small><h2>'+halls[p.house]+'</h2><div>'+dots+'</div><strong id="demo40"></strong></div>'
- shell(head+'<div class="stack soundDesk">'+title('Aperçu en direct   /   '+names[p.audience],'Régie')+controls+'<p>'+moves[p.audience]+'</p>'+(fitting>=0?btn('Retour à la boutique',backTo,'cta'):btn('Appliquer',saveChanges,'cta')+btn('Tout en auto',()=>{state={trackStyle:0,house:-1,audience:-1,fx:1,theme:0};screen(0)}))+'</div>',at,'<span class="hint">'+dot(2)+dot(3)+' Changer</span><span class="hint">'+dot(4)+' Ultime suivant</span>')
+ shell(head+Arena.concertView(Career.data.look,p.house,true)+'<div class="stack soundDesk">'+title('Aperçu en direct   /   '+names[p.audience],'Régie')+controls+'<p>'+moves[p.audience]+'</p>'+(fitting>=0?btn('Retour à la boutique',backTo,'cta'):btn('Appliquer',saveChanges,'cta')+btn('Tout en auto',()=>{state={trackStyle:0,house:-1,audience:-1,fx:1,theme:0};screen(0)}))+'</div>',at,'<span class="hint">'+dot(2)+dot(3)+' Changer</span><span class="hint">'+dot(4)+' Ultime suivant</span>')
  const step=.38,look=Career.data.look
  const demoChart=[0,2,[1,3],2,1,0,1,[2,4],3,1,2,3,4,[0,2],1,3].map((v,i)=>({
   l:Array.isArray(v)?v[0]:v,lanes:Array.isArray(v)?v:null,

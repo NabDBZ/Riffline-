@@ -85,7 +85,8 @@ function blender(name){
  })
  depot.set(name,parts);return parts
 }
-function sculpt(id,body=0,gear={}){
+function sculpt(input,body=0,gear={}){
+ const id=Encore.model(input),variant=Encore.table[input],guest=variant?.head??-1,edition=variant?.style||0
  const [a,b,c,d,metal]=palettes[id],sides=[-1,1]
  const sections=[],joints=[],points=[]
  const pogo=id===42,keeper=id===43
@@ -178,6 +179,81 @@ function sculpt(id,body=0,gear={}){
  }
  const toolbox={box,ball,poly,rod,disc,tube,star,group,ink,white,rubber,chrome,gold}
  const king=[0,6,11].includes(id),wing=id===10||id===11,ears=[0,5,9].includes(id)
+ // Accessories for the new editions use real sockets, so the head, arms,
+ // costume and back ornament each follow their own part of the rig.
+ if(guest>=0){
+  for(const {bone,slot,data} of blender('crew'+guest)){
+   if(slot&&gear[slot])continue
+   for(let j=0;j<data.length;j+=8192)points.push(...data.subarray(j,j+8192))
+   part(bone)
+  }
+ }
+ if(edition){
+  const z=guest>=3?[.644,.579,.627,.574][guest-3]:guest>=0?[.572,.572,.572][guest]:pogo?.664:id===1?.671:id===43?.789:.603
+  const x=pogo?.36:guest>=3?[.335,.349,.286,.404][guest-3]:guest>=0?[.177,.201,.238][guest]:.25
+  const y=guest===6?1.292:guest>=3?1.025:guest>=0?[1.086,1.051,.92][guest]:pogo?1.002:id===1?1.0:1.021
+  const pale=0xffedcc,mint=0x57ffba
+  if(edition===1){
+   // Bone collar, teeth, eye sockets and paired crossed bones.
+   for(let i of sides){
+    for(let j=0;j<3;j++){
+     const xx=i*(.11+.087*j)
+     ball(xx,y-.28-.026*(1-j%2),z+.07,.046,.066,.057,pale,9,.08)
+    }
+    ball(i*x,y,z+.016,.18,.155,.064,ink,16,0)
+    ball(i*x,y,z+.078,.06,.08,.019,mint,12,2)
+    for(let j of [-1,1])ball(i*x+j*.049,y+.007,z+.084,.018,.056,.012,white,8,2)
+   }
+   part('head')
+   for(let i of sides){
+    const u=[-.85,.12+i*.71,-.34],w=[.85,.12-i*.71,-.34]
+    rod(u,w,.06,.06,pale,10)
+    for(const v of [u,w])for(let j of [-1,1])ball(v[0],v[1]+.076*j,v[2],.098,.096,.091,pale,10)
+    for(let j=0;j<3;j++)rod([i*.044,.307-.133*j,.347],[i*.335,.212-.133*j,.28],.04,.048,pale,9)
+   }
+   part('body')
+  }else if(edition===2){
+   for(let j=0;j<22;j++){
+    const f=j*TAU/22,r=1.24+.12*(j%2)
+    rod([1.17*sin(f),.75+1.17*cos(f),-.63],[1.17*sin(f+.29),.75+1.17*cos(f+.29),-.63],.025,.025,gold,6)
+    if(j<9||j>13)rod([1.13*sin(f),.75+1.13*cos(f),-.63],[r*sin(f),.75+r*cos(f),-.63],.092,.007,j%2?gold:0xffdf75,6,.99)
+   }
+   part('halo47')
+  }else if(edition===3){
+   for(const i of sides){
+    star(i*(x+.178),y-.163,z-.046,.122,0xff478a)
+    star(i*(x+.178),y-.163,z-.016,.066,0xfffa53)
+    for(let j=0;j<3;j++)ball(i*(.62+.066*j),y+.043*j-.11,-.218,.203,.184,.194,[0x69eeee,0xff6499,0xffdb65][j],10)
+   }
+   part('head')
+  }else if(edition===5){
+   for(const i of sides){
+    const w=pogo?.83:.62
+    for(let j=0;j<3;j++){
+     const b=y+.24-.194*j
+     box(i*(w+.043),b,-.055,.26,.115,.157,ink)
+     group(i*(w+.241),b+.091,0,[0,0,i*.637],()=>{
+      box(0,0,0,.427,.128,.116,ink)
+      box(0,0,.074,.369,.076,.087,j===1?0xff3538:0xffdb34)
+     })
+    }
+   }
+   part('head')
+  }else{
+   for(const i of sides){
+    const w=Math.max(.25,x)
+    box(i*w,y,z+.106,w*2+.06,.202,.057,ink)
+    box(i*w,y-.115,z+.106,w*1.42,.073,.057,ink)
+    for(let j=0;j<3;j++){
+     box(i*w+.056*j-.094,y-.062+.054*j,z+.153,.058,.056,.023,0x44ffff,2)
+     box(i*w+.056*j+.021,y-.062+.054*j,z+.153,.058,.056,.023,0xff68e4,2)
+    }
+   }
+   part('head')
+  }
+ }
+
+
  if(pogo)for(const {bone,slot,data} of blender('pogo')){
   if(slot&&gear[slot])continue
   for(let i=0;i<data.length;i+=8192)points.push(...data.subarray(i,i+8192))
@@ -185,7 +261,7 @@ function sculpt(id,body=0,gear={}){
  }
  // Boots, soles, plated knee pads, hockey socks and a harness
  for(const i of sides)group(i*.26,-.45,0,[0,-.18*i,.23*i],()=>{
-  if(pogo&&!shoes)return
+  if((pogo||guest>=0)&&!shoes)return
   if(keeper){
    tube(0,-.313,0,.222,.593,d,13)
    for(let j=0;j<4;j++)tube(0,-.192-.107*j,0,.236,.041,a,13)
@@ -193,7 +269,7 @@ function sculpt(id,body=0,gear={}){
    ball(0,-.678,0,.226,.237,.212,ink)
    disc(0,-.669,.176,.145,.101,b,13,.81)
    disc(0,-.669,.226,.072,.065,d,7)
-  }else if(!pogo){
+  }else if(!pogo&&guest<0){
    rod([0,0,0],[0,-.56,-.04],.22,.164,d)
    tube(0,-.52,0,.188,.074,b)
    ball(0,-.68,0,.192,.22,.187,ink)
@@ -286,13 +362,13 @@ function sculpt(id,body=0,gear={}){
   part('foot'+i)
   fixed=false
  })
- if(!pogo){
+ if(!pogo&&guest<0){
   ball(0,-.37,0,.457,.26,.32,ink)
   tube(0,-.3,0,.441,.122,king?gold:rubber)
   part('base')
  }
  // Backpack, wings, cape and tailored torso
- if(keeper){
+ if(guest>=0){ /* Blender accessories are part of the cast. */ }else if(keeper){
   for(let i of sides){
    const x=.327*i
    tube(x,.047,-.525,.203,1.09,a,14)
@@ -326,7 +402,7 @@ function sculpt(id,body=0,gear={}){
   box(0,0,-.33,.61,.76,.3,ink)
   for(let y=-.2;y<.24;y+=.127)box(0,y,-.5,.47,.048,.055,b)
  }
- if(wing||id===7||id===4){
+ if(guest<0&&(wing||id===7||id===4)){
   part('body')
   for(const i of sides){
    const count=id===7?2:wing?6:2
@@ -342,7 +418,7 @@ function sculpt(id,body=0,gear={}){
  }
  fixed=!!jacket
  const coat=jacket?fabric:a,trim=jacket?piping:b
- if(!pogo||jacket){
+ if(!pogo&&guest<0||jacket){
  if(keeper&&!jacket){
   rod([0,-.337,0],[0,.295,0],.468,.65,a,14)
   tube(0,-.273,0,.517,.107,b,14)
@@ -478,11 +554,13 @@ function sculpt(id,body=0,gear={}){
  }
  if(jacket>10)Jackets42.model(toolbox,jacket,id)
  fixed=false
- part('body')
+ part(guest>=0?'coat47':'body')
  }
  // Heads are separate meshes with individual profiles, eye rigs and details
  group(0,.97,0,[0,0,0],()=>{
-  if(pogo){
+  if(guest>=0){
+   // Separate Blender head and hair sockets.
+  }else if(pogo){
    // Head, gills, expression and default cap are authored in Blender.
   }else if(keeper){
    // A lantern room in a riveted diving bell with a turning Fresnel eye.
@@ -881,7 +959,7 @@ function sculpt(id,body=0,gear={}){
  for(const i of sides){
   // Bone-local geometry. The shoulder, wrist, fret and pick are targets,
   // never independent spinning limbs attached to the chest.
-  if(pogo&&!jacket)continue
+  if((pogo||guest>=0)&&!jacket)continue
   const hand=[0,0,0]
   fixed=!!jacket
   rod([0,0,0],[0,0,.60],.163,.152,jacket?fabric:d)
@@ -892,6 +970,7 @@ function sculpt(id,body=0,gear={}){
   if(jacket===9)disc(0,0,.445,.169,.026,piping,9,2)
   if(jacket===10)for(let j=0;j<3;j++)disc(0,0,.236+.09*j,.179,.026,giltTrim,10,.87)
   part('upper'+i)
+  if(guest>=0){fixed=false;continue}
   ball(0,0,0,.173,.153,.17,trim,11)
   rod([0,0,0],[0,0,.63],.156,.114,coat)
   disc(0,0,.49,.147,.064,ink,10)
@@ -914,8 +993,9 @@ function sculpt(id,body=0,gear={}){
 // pole toward the outside of the body, intersect the two spheres of reach
 // and aim each bone at the neighbouring joint. This keeps the pick on
 // the strings even after raising the neck during a sustained note.
-function arm(frames,side,wrist,roll){
- const shoulder=[side*.565,.14,0],hand=point(wrist,0,0,0)
+function arm(frames,side,wrist,roll,guest,jacket){
+ const sx=guest>=0?[.346,.53,.376,.497,.491,.491,.491][guest]:.565
+ const shoulder=[side*sx,guest>=0?.17:.14,0],hand=point(wrist,0,0,0)
  const h=V(hand,shoulder),dist=hypot(...h),axis=unit(h)
  const perp=unit(cross(axis,[side*.59,-.91,.02]))
  const pole=cross(perp,axis)
@@ -924,7 +1004,11 @@ function arm(frames,side,wrist,roll){
  const elbow=shoulder.map((v,i)=>v+axis[i]*along+pole[i]*across)
  function aim(a,b){
   const z=unit(V(b,a)),y=cross(z,perp)
-  return [...perp,0,...y,0,...z,0,...a,1]
+  const matrix=[...perp,0,...y,0,...z,0,...a,1]
+  if(!(guest>=0))return matrix
+  const len=Math.hypot(...V(b,a)),upper=a===shoulder
+  const width=upper&&jacket?(guest>=3?.92:.794):1
+  return mul(matrix,size42(width,width,len/(upper?.60:.63)))
  }
  frames['upper'+side]=mul(frames.body,aim(shoulder,elbow))
  frames['lower'+side]=mul(frames.body,aim(elbow,hand))
@@ -969,6 +1053,9 @@ function rig(id,t,angle,impact,state){
    nod=.054*wave+.069*impact;turn=.164*drift;tilt=.068*sin(q*.5-.45)
    lean=-.046*wave;twist=.116*step;dip=.029*step;lift=.088*drift+.076*sustain;break
  }
+ if(state.guest===0){nod=.13*snap;turn=.22*drift;tilt=.12*step;lift=.09*wave;dip=.04*pulse}
+ if(state.guest===1){lean=.084*step;turn=-.16*wave;nod=.098*pulse;lift=.027*snap}
+ if(state.guest===2){lean=.074*snap;tilt=.06*wave;lift=.102*step;turn=.17*snap;dip=.04*wave}
  if(pose===1){
   lean=.118*step;twist=.154*wave;nod=.096*snap;tilt=-.10*step;lift=.102*wave;dip=.04*wave
  }else if(pose===2){
@@ -979,10 +1066,11 @@ function rig(id,t,angle,impact,state){
  // Keep the crown in frame. Increased power changes the accents rather
  // than the beat period. Held notes lean back into a soft vibrato.
  const [width,height,depth,brim,crown,sole,toe]=fit42[id]
- const world=mul(mul(T(0,id===42?-.178:0,0),R(id===42?.051:.118,angle,0)),size42(width,height,depth))
+ const world=state.guest>=0?mul(T(0,state.guest>=3?-.344:[-.103,-.195,-.276][state.guest],0),R(.06,angle,0)):mul(mul(T(0,id===42?-.178:0,0),R(id===42?.051:.118,angle,0)),size42(width,height,depth))
  const torso=mul(T(0,amp*dip-.019,0),pivot(0,-.29,0,amp*(.046*pulse-.067*sustain),amp*twist,amp*lean))
  const frames={base:world,body:mul(world,torso)}
  frames.head=mul(frames.body,pivot(0,.463,0,amp*(nod+.081*impact-.095*sustain),amp*turn,amp*tilt))
+ if(state.edition===2)frames.halo47=mul(frames.body,pivot(0,.75,-.63,0,0,q*.084))
  const socketY=.97+hatSeat(id)
  const sway=amp*(.021*sin(q-.68)+impact*.022)
  // During the deepest headbang, tilt the bill back around its socket
@@ -1042,14 +1130,65 @@ function rig(id,t,angle,impact,state){
    frames['wing'+i+'_'+j]=mul(frames.body,pivot(i*.4,.14-j*(birds?.114:.057),-.28,0,-i*amp*.17*flap,i*amp*stretch))
   }
  }
- const g=mul(T(0,.027*amp*snap,0),pivot(-.45,-.447,.709,0,-.023*amp*wave,amp*(lift+.108*sustain+.054*impact)))
+ // Authored eye, lip, wing, foot and tail anchors for the seven Blender performers.
+ const h=state.guest,pet=h>=3
+ if(h>=0){
+  const bob=.084*impact+.031*solo
+  if(h===4){
+   // Nova glides in place and floats upward at the end of a sustained note.
+   frames.body=mul(world,mul(T(0,.109*wave+.094*sustain,0),torso))
+  }else if(h===5||h===6){
+   const spring=(h===5?.095:.062)*Math.max(0,step)+bob
+   frames.body=mul(world,mul(T(0,spring*.57,0),torso))
+  }
+  frames.head=mul(frames.body,mul(T(0,0,0),pivot(0,pet?.298:.521,0,
+   amp*(nod+.087*impact-.099*sustain),amp*(turn+.043*lane),amp*tilt)))
+  const brimY=pet?[1.401,1.355,1.414,1.591][h-3]:[1.48,1.431,1.373][h]
+  const scale=pet?[1.21,1.23,1.09,1.19][h-3]:[.922,.991,1.012][h]
+  frames.brim=mul(frames.head,mul(T(0,brimY,0),mul(R(.015*wave-recoil,0,sway),mul(size42(scale,scale,scale),T(0,-socketY,0)))))
+  const blink=state.still?1:.1+.9*Math.min(1,Math.abs(cos(t*(.733+h*.026)+h*1.957))*17)
+  const eyeY=[1.086,1.051,.92,1.022,1.008,1.045,1.292][h]
+  const mouth=[.732,.67,.65,.791,.83,.841,.795][h]
+  frames.smirk=mul(frames.head,hinge42(0,mouth,0,size42(1+.074*step,.81+.169*wave+.25*impact+.133*sustain,1)))
+  frames.tail47=mul(frames.body,pivot(0,-.429,-.32,.092*wave,.21*step,.14*wave+.15*impact))
+  frames.antenna=mul(frames.head,pivot(0,1.458,0,.166*step,0,.145*sin(q-.47)-.085*impact))
+  for(const side of [-1,1]){
+   frames['blink'+side]=mul(frames.head,hinge42(0,eyeY,0,size42(1,blink,1)))
+   frames['fan'+side]=mul(frames.head,pivot(side*.497,1.148,0,.075*snap,.091*drift,side*(h===4?.253:.14)*sin(.71*q-.6)+side*impact*.167))
+   frames['winglet'+side]=mul(frames.body,pivot(side*.37,.04,-.26,0,.53*side*sin(q*1.5),(.35*snap+.17*impact)*side))
+   const tap=Math.max(0,side*step)**2
+   const adjust=h===4?frames.body:world,baseY=pet?-.532:-.495
+   const leg=mul(adjust,pivot(side*(pet?.32:.25),baseY,0,tap*(h===0?.191:.086),0,.028*wave))
+   frames['stride'+side]=leg
+   const x=side*(pet?.411:[.351,.423,.311][h])
+   const foot=mul(leg,pivot(x,pet?-.851:[-1.53,-1.273,-1.118][h],.026,-tap*.147-.045*impact,.119*side,0))
+   if(state.shoes){
+    const seat=mul(T(x,pet?-.821:[-1.516,-1.259,-1.104][h],0),mul(size42(.845,.833,.889),T(-side*.523,1.57,0)))
+    frames['foot'+side]=mul(foot,seat)
+    frames['leg'+side]=mul(leg,seat)
+   }else frames['foot'+side]=foot
+  }
+  if(state.edition===2)frames.halo47=mul(frames.body,pivot(0,.75,-.63,0,0,q*.084))
+  if(state.jacket){
+   const x=[.726,1.19,.871,.918,.918,.918,.919][h]
+   frames.coat47=mul(frames.body,mul(T(0,pet?-.055:-.018,0),size42(x,pet?1.42:h===2?1.22:1.374,h===1?1.16:pet?.864:.688)))
+  }
+ }
+
+
+ let g=mul(T(0,.027*amp*snap,0),pivot(-.45,-.447,.709,0,-.023*amp*wave,amp*(lift+.108*sustain+.054*impact)))
+ if(h>=0){
+  const factor=pet?.806:.83
+  const mount=mul(T(pet?-.365:-.37,pet?-.348:-.347,state.jacket?(h===1?.727:.641):h===1?.695:pet?.544:.421),mul(size42(factor,factor,factor),T(.45,.447,-.709)))
+  g=mul(mount,g)
+ }
  frames.guitar=mul(frames.body,g)
  const strings=mul(g,mul(T(-.45,-.447,.709),R(0,0,.492)))
  const vib=sustain*sin(t*36)
  const fret=1.147-lane*(pose===3?.162:.127)+.019*vib
  const path=sweep*(pose===2?.228:pose===1?.172:.199)
- arm(frames,1,mul(strings,T(fret,-.013+.018*vib,.251+.045*tap)),.077+.071*vib)
- arm(frames,-1,mul(strings,T(.014+.097*tap+.023*step,.038+path,.295-.038*impact)),-.53+.82*path)
+ arm(frames,1,mul(strings,T(fret,-.013+.018*vib,.251+.045*tap)),.077+.071*vib,h,state.jacket)
+ arm(frames,-1,mul(strings,T(.014+.097*tap+.023*step,.038+path,.295-.038*impact)),-.53+.82*path,h,state.jacket)
  return frames
 }
 const VS=`attribute vec3 p,n,col;
@@ -1061,6 +1200,11 @@ varying float k;
 varying vec2 uv42;
 void main(){
   vec3 pos=p;
+  if(gloss< -3.5){
+    float mouth=exp(-42.*(p.y-.726)*(p.y-.726))*smoothstep(.18,.395,p.z);
+    pos.y+=mouth*(grin-1.)*(.106-.47*abs(p.x));
+    pos.z+=mouth*(grin-1.)*.031;
+  }
   if(gloss < -1.5 && gloss > -2.5){
    // Reproject the changing mouth on the same ellipsoid as the cheeks.
    float x=p.x/.899,y=(p.y-.956)/.691;
@@ -1081,8 +1225,9 @@ void main(){
 const FS=`precision highp float;
 varying vec3 N,C,P;
 varying float k;
-uniform float hit,gilt;
+uniform float hit,gilt,edition,guest,clock47;
 uniform vec4 tint;
+uniform vec3 house47;
 varying vec2 uv42;
 uniform sampler2D lacquer;
 void main(){
@@ -1133,12 +1278,74 @@ void main(){
   rgb=mix(rgb,enamel,art.a);
  }
  if(manga)rgb=vec3(dot(rgb,vec3(.299,.587,.114)));
+ if(dyed && gilt<.5 && edition>.5){
+  float lum=dot(C,vec3(.299,.587,.114));
+  float peak=max(C.r,max(C.g,C.b));
+  if(edition<1.5){
+   vec3 bone=mix(vec3(.09,.85,.71),vec3(1.,.966,.79),smoothstep(.45,.8,lum));
+   if(finish<1.5)rgb=mix(vec3(.045,.024,.11),bone,smoothstep(.67,.76,lum))*(.66+.43*key)+vec3(.09,.72,.63)*(fres*.53+hit*.087);
+  }else if(edition<2.5){
+   if(peak>.205&&finish<1.5)rgb=vec3(1.,.565,.052)*(band*.92+.35*key+.15*sin(13.*r.y)+strip*.5)*(.67+.5*peak)+vec3(1.,.88,.62)*(line*.76+spec*.85+fres*.45);
+  }else if(edition<3.5){
+   vec3 candy=mix(C,C.gbr,.23);
+   rgb=mix(vec3(.092,.035,.17),candy*(.68+.49*step(.31,key))+.072,smoothstep(.12,.18,abs(dot(eye,n))));
+   if(spec>.74)rgb+=.26;
+  }else if(edition<4.5){
+   float banding=mod(floor(gl_FragCoord.y),4.)<1.?.77:1.;
+   rgb=banding*floor(5.*mix(rgb,vec3(lum*.7,lum*.21,lum*1.37)+vec3(.07,.0,.18),.42)+.55)/5.+vec3(.04,.6,1.)*fres;
+  }else if(edition<5.5){
+   vec2 uv=gl_FragCoord.xy/5.5;
+   float dots=step(.35,length(fract(uv)-.5));
+   rgb=C*(.44+.57*step(.37,key)+.21*step(.84,key))+.035;
+   if(key<.38)rgb*=.6+.42*dots;
+   if(dot(n,eye)<.21)rgb=vec3(.047,.022,.086);
+  }
+ }
+
+ if(dyed&&gilt<.5&&edition<.5&&guest>=0.&&tint.a<.5&&finish<1.5){
+   float diffuse=smoothstep(-.82,1.,dot(n,light));
+   float velvet=pow(max(0.,dot(reflect(-eye,n),light)),7.);
+   float rim=pow(max(0.,dot(n,normalize(vec3(.71,.53,-.47)))),3.);
+   vec3 peach=vec3(.789,.594,.559),violet=vec3(.63,.55,.71);
+   float warm=smoothstep(.15,.9,C.r-C.b);
+   vec3 fill=mix(violet,peach,warm);
+   vec3 keyLight=mix(fill,vec3(1.102,1.055,1.02),diffuse);
+   vec3 bounce=vec3(.073,.041,.046)*(1.-smoothstep(-.86,.4,n.y));
+   vec3 edge=(.113*rim+.062*fres)*vec3(1.,.93,.84);
+   vec3 plush=C*(keyLight+bounce)+edge+vec3(1.,.96,.86)*(.083*velvet+.031*spec+.018*hit);
+   if(guest>2.5)plush+=.068*spec+.041*rim;
+   rgb=mix(plush,rgb,smoothstep(.38,.9,finish));
+ }
+ if(dyed&&gilt<.5&&edition>5.5){
+  float value=max(C.r,max(C.g,C.b)),soft=smoothstep(.16,.54,value);
+  float hue=clock47*.121+P.y*.141+dot(n,eye)*.35;
+  vec3 silk=.65+.35*cos(6.283185*(hue+vec3(.28,.04,.89)));
+  vec3 coated;
+  if(edition<6.5){
+   // Pearl interference follows the viewing angle, not the screen.
+   coated=mix(C*.82,silk,.53+.38*fres)*(.76+.42*key)+vec3(1.,.91,.86)*(.39*fres+.58*spec+.105*hit);
+  }else if(edition<7.5){
+   float sweep=smoothstep(.79,1.,sin(r.x*4.+r.y*9.+clock47*1.38));
+   coated=mix(vec3(.71,.87,1.),C,.24)*(band+.32*key+strip*.49+.14*sin(16.*r.y))+
+    mix(vec3(.34,.93,1.),vec3(1.,.24,.65),smoothstep(-.4,.4,r.y))*(.47*sweep+fres+.33*hit)+.59*spec;
+  }else{
+   float guide=fract(.32*P.y-.108*clock47+P.x*.114);
+   float sparks=pow(.5+.5*sin(29.*P.y-6.*clock47+6.*P.x),19.);
+   float contour=pow(max(0.,1.-dot(eye,n)),1.96);
+   vec3 glow=mix(vec3(.08,1.,.98),vec3(.97,.17,.95),.5+.5*sin(P.y*4.+clock47*.82));
+   coated=C*(.23+key*.25)+glow*(1.74*contour+.33*sparks+.41*smoothstep(.9,1.,guide)+.39*hit);
+  }
+  rgb=mix(rgb,coated,soft);
+ }
+
+ rgb+=house47*(.23*fres+.27*pow(max(0.,dot(n,normalize(vec3(.69,.36,-.64)))),3.)+.065*key+.021*hit);
  gl_FragColor=vec4(rgb,1.);
 }`
 let gl,program,view,live,delta=0,active=false,last=0,raf=0,tick=-1e4,missing=false,move=null
 let fret=0,tapping=false,upstroke=1,attributes,uniforms,recent=null,blank
 const tints=[[0,0,0,0],[.046,.76,1,1],[.664,.229,1,1],[1,.075,.151,1],[.07,.885,.423,1],[1,1,1,2]]
-const meshes=new Map(),thumbs=new Map()
+let meshes=new Map()
+const thumbs=new Map()
 function lacquer(axe){
  const tex=gl.createTexture()
  gl.bindTexture(gl.TEXTURE_2D,tex)
@@ -1166,6 +1373,12 @@ function boot(){
  view=document.createElement('canvas')
  gl=view.getContext('webgl',{alpha:true,depth:true,antialias:true,premultipliedAlpha:true,preserveDrawingBuffer:true})
  if(!gl){missing=true;return false}
+ link47()
+ view.addEventListener('webglcontextlost',e=>{e.preventDefault();meshes.clear()})
+ view.addEventListener('webglcontextrestored',()=>{gl=null;attach()})
+ return true
+}
+function link47(){
  program=gl.createProgram()
  for(const [type,src] of [[gl.VERTEX_SHADER,VS],[gl.FRAGMENT_SHADER,FS]]){
   const sh=gl.createShader(type);gl.shaderSource(sh,src);gl.compileShader(sh)
@@ -1178,22 +1391,58 @@ function boot(){
  blank=lacquer(0)
  attributes=['p','n','col','gloss'].map(name=>gl.getAttribLocation(program,name))
  attributes.forEach(loc=>gl.enableVertexAttribArray(loc))
- uniforms=Object.fromEntries(['model','aspect','zoom','grin','hit','gilt','tint'].map(name=>[name,gl.getUniformLocation(program,name)]))
- view.addEventListener('webglcontextlost',e=>{e.preventDefault();meshes.clear()})
- view.addEventListener('webglcontextrestored',()=>{gl=null;attach()})
- return true
+ uniforms=Object.fromEntries(['model','aspect','zoom','grin','hit','gilt','tint','edition','guest','clock47','house47'].map(name=>[name,gl.getUniformLocation(program,name)]))
 }
+// The main stage owns a depth buffer. The showroom and stage share rig
+// calculations, but keep separate GPU resources for their two GL contexts.
+let pose47=null,shared47=null,slot47=null
+function saveGL47(){return {gl,program,view,attributes,uniforms,recent,blank,meshes}}
+function useGL47(s){({gl,program,view,attributes,uniforms,recent,blank,meshes}=s)}
+function onStage47(device,box,color){
+ if(!pose47||!live?.isConnected||!live.closest('#concert47'))return false
+ const save=saveGL47()
+ try{
+  slot47=box
+  if(!shared47||shared47.gl!==device){
+   gl=device;meshes=new Map();recent=null
+   view={width:box[2],height:box[3]}
+   link47()
+   shared47=saveGL47()
+  }else useGL47(shared47)
+  view.width=box[2];view.height=box[3]
+  gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL)
+  gl.useProgram(program)
+  for(const a of attributes)gl.enableVertexAttribArray(a)
+  gl.uniform3fv(uniforms.house47,color)
+  const {id,time,angle,motion,impact,gilt}=pose47
+  paint(id,time,angle,motion,impact,.402,gilt)
+  shared47.recent=recent
+  return true
+ }finally{
+  if(gl===device&&shared47)for(const a of attributes)gl.disableVertexAttribArray(a)
+  slot47=null
+  useGL47(save)
+ }
+}
+function resetGL47(){shared47=null}
+
 function paint(id,t,angle,state,impact,zoom=.437,gilt=false){
- const key=meshKey(id,state)
+ const input=id,variant=Encore.table[input]
+ id=Encore.model(input)
+ const key=input+'|'+meshKey(id,state)
+ state.edition=variant?.style||0;state.guest=variant?.head??-1
+ gl.uniform1f(uniforms.edition,state.edition)
+ gl.uniform1f(uniforms.clock47,t)
+ gl.uniform1f(uniforms.guest,state.guest)
  let entry=meshes.get(key)
  if(!entry){
-  const geom=sculpt(id,state.body,state),buf=gl.createBuffer()
+  const geom=sculpt(input,state.body,state),buf=gl.createBuffer()
   gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,geom.data,gl.STATIC_DRAW)
   const axe=equippedAxe(id,state)
   const tex=axe>0&&window.Axes?.face&&typeof document!=='undefined'?lacquer(axe):null
   let top=0
   for(let i=1;i<geom.data.length;i+=10)top=Math.max(top,geom.data[i])
-  const frameScale=Math.min(id===43?.963:1,2.04/(top*fit42[id][1]))
+  const frameScale=state.guest>=0?Math.min(1.083,(state.guest>=3?2.389:2.292)/top):Math.min(id===43?.963:1,2.04/(top*fit42[id][1]))
   entry={buf,tex,frameScale,end:geom.end,joints:geom.joints,bytes:geom.data.byteLength+(tex?349524:0)};meshes.set(key,entry)
   let size=0
   for(const e of meshes.values())size+=e.bytes
@@ -1211,11 +1460,15 @@ function paint(id,t,angle,state,impact,zoom=.437,gilt=false){
  }
  recent=entry
  gl.bindTexture(gl.TEXTURE_2D,entry.tex||blank)
- gl.viewport(0,0,view.width,view.height)
- gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
+ if(slot47){
+  gl.viewport(...slot47);gl.clear(gl.DEPTH_BUFFER_BIT)
+ }else{
+  gl.viewport(0,0,view.width,view.height)
+  gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
+ }
  attributes.forEach((v,i)=>gl.vertexAttribPointer(v,i===3?1:3,gl.FLOAT,false,40,12*i))
  gl.uniform1f(uniforms.aspect,view.width/view.height);gl.uniform1f(uniforms.zoom,zoom*entry.frameScale)
- if(id===42)gl.uniform1f(uniforms.grin,.862+.121*sin(state.q*.5)**2+.152*impact+.058*(state.sustain||0))
+ if(id===42||state.guest>=0)gl.uniform1f(uniforms.grin,.862+.121*sin(state.q*.5)**2+.152*impact+.058*(state.sustain||0))
  gl.uniform1f(uniforms.hit,impact);gl.uniform1f(uniforms.gilt,+gilt)
  gl.uniform4fv(uniforms.tint,tints[state.tint]||tints[0])
  const frames=rig(id,t,angle,impact,state)
@@ -1227,12 +1480,13 @@ function paint(id,t,angle,state,impact,zoom=.437,gilt=false){
 }
 // All 3-D thumbnails are drawn from the actual costume mesh. The large canvas
 // is moved, not duplicated, when the user changes views.
-function thumbnail(id,suit=null){
- const key=suit?JSON.stringify([id,suit.gear,!!suit.gilt]):id
+function thumbnail(id,suit=null,width=244){
+ width=Math.min(640,Math.max(128,width|0))
+ const key=JSON.stringify([id,suit?.gear,!!suit?.gilt,width])
  if(thumbs.has(key))return thumbs.get(key)
  if(!boot())return ''
  const a=view.width,b=view.height
- view.width=244;view.height=308
+ view.width=width;view.height=Math.round(width*308/244)
  paint(id,.3,-.25,{q:.6,sweep:0,lane:0,solo:0,pose:0,sustain:0,tap:0,still:true,...suit?.gear},0,.433,!!suit?.gilt)
  const src=view.toDataURL()
  view.width=a;view.height=b;thumbs.set(key,src)
@@ -1240,6 +1494,7 @@ function thumbnail(id,suit=null){
  return src
 }
 function stop(){
+ pose47=null
  cancelAnimationFrame(raf);raf=0;live=null;move=null;active=false
  if(view?.parentNode)view.remove()
 }
@@ -1266,7 +1521,7 @@ function attach(){
  const concert=!!live.closest('#battle'),desk=!!live.closest('.preview41,.inspect41')
  view.className='sculpt41'
  live.appendChild(view)
- const width=concert?246:desk?576:640
+ const width=concert?496:desk?840:720
  view.width=width;view.height=width*1.22
  if(desk){
   live.onpointerdown=e=>{move=e.clientX;live.setPointerCapture(e.pointerId)}
@@ -1275,7 +1530,7 @@ function attach(){
  }
  const motion={lane:0,sweep:0,sustain:0,tap:0,solo:0}
  const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
- const tempo=id===42?121:id===43?82:[96,127,84,142,135,128,117,110,91,106,120,114][id]
+ const tempo=({42:121,43:82,46:124,47:85,48:142})[id]||[96,127,84,142,135,128,117,110,91,106,120,114][Encore.model(id)]||114
  let yaw=0,less=0
  function step(ms){
   if(!live?.isConnected){stop();return}
@@ -1316,10 +1571,14 @@ function attach(){
    sin(q*(slide?2:1))*(.89-.79*motion.sustain)
   motion.sweep+=(stroke-motion.sweep)*(1-Math.exp(-dt/22))
   yaw+=(delta-yaw)*(1-Math.exp(-dt/(move==null?57:16)))
-  const angle=yaw-.21+sin(time*.83)*(quiet?.02:desk?.28:concert?.13:.22)
-  paint(id,time,angle,motion,impact,concert?.445:.436,live.dataset.gilt==='1')
+  const lens=playing&&!quiet?(session.focus47||0):0
+  const angle=yaw+(concert?.084:-.21)+(playing?(session.pan47||0)*.268:0)+sin(time*.83)*(quiet?.02:desk?.28:concert?.13:.22)
+  const gilt=live.dataset.gilt==='1'
+  if(concert&&window.Stage?.stageGL?.()){
+   pose47={id,time,angle,motion,impact,gilt}
+  }else paint(id,time,angle,motion,impact,concert?.405+.013*lens:.436,gilt)
  }
  step(performance.now())
 }
-return {attach,stop,spin,thumbnail,hit,palette:id=>palettes[id],sculpt}
+return {onStage47,resetGL47,attach,stop,spin,thumbnail,hit,palette:id=>palettes[Encore.model(id)],sculpt}
 })()

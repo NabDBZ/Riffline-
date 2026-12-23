@@ -32,11 +32,12 @@ varying vec4 rgba;
 varying vec3 uv;
 uniform sampler2D background;
 uniform sampler2D audienceAtlas;
-uniform sampler2D fingerboard;
+uniform sampler2D fingerboard,wingArt;
 uniform float clock;
 void main(){
   vec2 p=uv.xy;
   float f=uv.z;
+  if(f< -2.5){gl_FragColor=texture2D(wingArt,p)*rgba;return;}
   if(f<-1.5){gl_FragColor=texture2D(fingerboard,p)*rgba;return;}
   if(f<-.5){gl_FragColor=texture2D(audienceAtlas,p)*rgba;return;}
   if(f<0.5){gl_FragColor=rgba;return;}
@@ -82,13 +83,22 @@ function build(){
  gl.useProgram(program)
  gl.uniform1i(gl.getUniformLocation(program,'audienceAtlas'),1)
  gl.uniform1i(gl.getUniformLocation(program,'fingerboard'),2)
+ binding47.length=0
+ window.Foundry?.resetGL47?.()
+ gl.uniform1i(gl.getUniformLocation(program,'wingArt'),3)
+ decor47={tex:gl.createTexture()}
+ for(const [n,entry] of [[3,decor47]]){
+  gl.activeTexture(gl.TEXTURE0+n);gl.bindTexture(gl.TEXTURE_2D,entry.tex)
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4))
+ }
+ gl.activeTexture(gl.TEXTURE0)
  boardTexture=null;board=null;uploaded=-1
  fanTexture=null
  alphaClock=gl.getUniformLocation(program,'clock')
  buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf)
  gl.bufferData(gl.ARRAY_BUFFER,verts.byteLength,gl.DYNAMIC_DRAW)
  for(let [name,n,off] of [['pos',3,0],['color',4,3],['effect',3,7]]){
-  let a=gl.getAttribLocation(program,name)
+  let a=gl.getAttribLocation(program,name);binding47.push([a,n,off*4])
   gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,n,gl.FLOAT,false,40,off*4)
  }
  tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex)
@@ -107,7 +117,7 @@ function init(canvas){
   watchSize.observe(canvas)
  }
  try{
-  gl=cv.getContext('webgl',{antialias:true,alpha:false,depth:false,powerPreference:'high-performance'})
+  gl=cv.getContext('webgl',{antialias:true,alpha:false,depth:true,powerPreference:'high-performance'})
   if(gl){
    build()
    cv.addEventListener('webglcontextlost',e=>e.preventDefault())
@@ -121,8 +131,199 @@ function init(canvas){
  if(!gl)ctx=cv.getContext('2d')
  backKey='';reset()
 }
+// Concert pass. Backline and spots, then the live model, front rows and track.
+// The z=0 fret line is common to both projections. Camera motion affects the
+// performance space only, never the positions or speeds of incoming notes.
+let railPitch=1.92,orchestra47=null,decor47=null
+const binding47=[]
+function place47(node){
+ orchestra47=null
+ if(!node)return
+ const art=node.querySelector('.camera47')
+ const model=art?.querySelector('[data-model41]')
+ const ink=art?.querySelector('canvas.person41')
+ const svg=art?.querySelector(':scope > svg')
+ const cast=model?Encore.table[+model.dataset.model41]?.head:-1
+ const id=+node.dataset.venue47
+ const color=seaInk(node.style.getPropertyValue('--spot47').trim())
+ orchestra47={node,rig:art,model,ink,svg,id,cast,color,art:node.querySelector('.plinth47'),stamp:null,desk:node.classList.contains('sample47'),pixel:node.classList.contains('pixel47')}
+}
+function wing47(src,x,y,w,h,unit,alpha=1,nearest=false,refresh=true){
+ if(!src||src.tagName==='IMG'&&(!src.complete||!src.naturalWidth))return
+ if(ctx){
+  ctx.save();ctx.imageSmoothingEnabled=!nearest;ctx.globalAlpha=alpha
+  ctx.drawImage(src,x*cv.width,y*cv.height,w*cv.width,h*cv.height);ctx.restore();return
+ }
+ const set=decor47
+ if(refresh||set.src!==src){
+  flush(false)
+  gl.activeTexture(gl.TEXTURE0+unit)
+  gl.bindTexture(gl.TEXTURE_2D,set.tex)
+  if(set.src!==src){
+   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE)
+   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)
+   for(let p of [gl.TEXTURE_MAG_FILTER,gl.TEXTURE_MIN_FILTER])gl.texParameteri(gl.TEXTURE_2D,p,nearest?gl.NEAREST:gl.LINEAR)
+  }
+  try{
+   if(set.src!==src||set.w!==src.width||set.h!==src.height){
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,src)
+    set.src=src;set.w=src.width;set.h=src.height
+   }else gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,src)
+  }finally{gl.activeTexture(gl.TEXTURE0)}
+ }
+ // Keep the speaker cones and side columns at their physical aspect. Only
+ // the empty apron between them expands to suit the projected runway.
+ const stretch=unit===3&&![6,7,13,21,22].includes(orchestra47.id)
+ const margin=Math.min(.292,.291*h/(w*aspect))
+ const cuts=stretch?[[0,0],[.291,margin],[.709,1-margin],[1,1]]:[[0,0],[1,1]]
+ for(let j=1;j<cuts.length;j++){
+  const [u,a]=cuts[j-1],[v,b]=cuts[j]
+  const tl=pixel(x+a*w,y),tr=pixel(x+b*w,y),br=pixel(x+b*w,y+h),bl=pixel(x+a*w,y+h)
+  vertex(tl,white,alpha,u,0,-unit);vertex(tr,white,alpha,v,0,-unit);vertex(br,white,alpha,v,1,-unit)
+  vertex(tl,white,alpha,u,0,-unit);vertex(br,white,alpha,v,1,-unit);vertex(bl,white,alpha,u,1,-unit)
+ }
+}
+function resetStage47(){
+ gl.disable(gl.DEPTH_TEST);gl.viewport(0,0,cv.width,cv.height)
+ gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex)
+ gl.useProgram(program);gl.bindBuffer(gl.ARRAY_BUFFER,buf)
+ for(const [loc,n,offset] of binding47){
+  gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,n,gl.FLOAT,false,40,offset)
+ }
+ gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA)
+}
+function pit47(s,cx,base,close,lum){
+ const f=orchestra47,retro=f.pixel
+ const snap=retro?x=>Math.round(x*208)/208:x=>x
+ const tone=scale(blend(lum,white,.23),.78+.17*drive)
+ const high=clamp(.33*drive+.47*roar+.2*energy+.3*drop)
+ const beat=(s.time-(s.beatOffset||0))*TAU*(s.bpm||120)/60
+ const rock=genre==='metal'||genre==='rock'||genre==='punk',wave=genre==='pop'||genre==='disco'||genre==='rave'
+ // Match the front row's body atlas and gestures. Distant arms move at
+ // the same phase as the near crowd, with an outward travelling wave.
+ crowdKit47()
+ for(let row=0;row<4;row++){
+  const section=[.015,.021,.026,.033][row],n=Math.min(47,Math.ceil(.48*aspect/(section*1.46)))
+  const tint=scale(blend(lum,white,.25),[1.53,1.15,1.24,.94][row]*(.76+.29*high))
+  const dark=blend(black,lum,.067)
+  for(const sign of [-1,1])for(let j=0;j<n;j++){
+   const person=seats[row%3][(j+(sign>0?8:0))%52]
+   const dist=(j+.32+person.offset*.41)*.49/n
+   if(dist<.077&&row>0)continue
+   const x=snap(cx+sign*dist*(1+.068*close))
+   if(x<-.018||x>1.018)continue
+   const d=section*person.scale*(1+.16*close)
+   const pulse=beat*(genre==='rap'?.52:genre==='metal'?1.3:1)+person.phase+dist*12
+   const sway=sin(pulse*.49)*.16
+   const y=snap(base+.03+row*.045+.73*dist*dist+.014*close+d*(person.h-.5)-(fx?d*(.33+high*.54)*pow(.5+.5*sin(pulse),2):0))
+   if(y>.681)continue
+   const u=d/54
+   if(fx&&dist>.084&&person.active<.22+high*.62){
+    for(let k=0;k<=(person.double&&high>.65?1:0);k++){
+     const dir=k?-person.side:person.side
+     const tile=rock&&person.right>.27?0:genre==='rap'?1:wave&&person.right>.4?2:person.hand
+     const ax=x+dir*42*u/aspect,ay=y+51*u
+     const elbow=dir*.64+.5*sin(pulse*.47)
+     const ex=ax+sin(elbow)*u*64/aspect,ey=ay-cos(elbow)*u*64
+     const lift=dir*(.28+sin(pulse*.5+k)*.48)
+     line(ax,ay,ex,ey,13*u,dark,1)
+     fanSprite(tile,1,ex,ey,u,lift,tint)
+     if((wave||person.offset>.96)&&row>0){
+      const hx=ex+sin(lift)*u*117/aspect,hy=ey-cos(lift)*u*117
+      halo(hx,hy,1.21*d/aspect,d,person.h>.5?lum:white,.82)
+      line(hx,hy,hx+.001,hy-d*.31,.107*d,white,.91)
+     }
+    }
+   }
+   const hair=genre==='rap'&&person.right>.35?3:person.head
+   fanSprite(hair,0,x,y,u,sway,tint)
+  }
+ }
+
+}
+function performance47(s){
+ const f=orchestra47,stage=f.node
+ const close=fx?Number(stage.style.getPropertyValue('--close47'))||0:0
+ const pan=(parseFloat(stage.style.getPropertyValue('--pan47'))||0)*.01
+ const vfx=fx?1:0,beat=(s.time-(s.beatOffset||0))*(s.bpm||120)*TAU/60
+ const center=.5+pan*1.36,base=.318,span=min(.66,.787/aspect)*(1+.19*close)
+ const lum=blend(f.color,A,.17),rim=blend(f.color,white,.46)
+ const swing=vfx*sin(beat*.25)*.024
+ // Edge lighting, curtains and a long runway running into both banks of fans.
+ flush(false)
+ halo(center,.241,.47,.32,black,.71)
+ for(const sign of [-1,1]){
+  const front=center+sign*span*.428,edge=center+sign*.487
+  quad(pixel(front,base-.011),pixel(edge,.422),pixel(edge,.469),pixel(front,base+.049),blend(black,lum,.15),.96)
+  line(front,base+.006,edge,.444,.0038,lum,.82)
+  for(let k=0;k<12;k++){
+   const u=k/12
+   halo(mix(front,edge,u),.016+mix(base,.444,u),.014,.018,rim,.57+.4*cos(k+beat)*vfx)
+  }
+ }
+ flush(true)
+ for(const dir of [-1,1]){
+  const source=center+dir*span*.44
+  for(let j=0;j<3;j++){
+   const x=source-.056*j*dir
+   const focus=center+dir*(.033+.092*j)+swing*(j+1)
+   const light=j%2?lum:rim
+   quad(pixel(x-.003,-.02),pixel(x+.003,-.02),pixel(focus+.065,.378),pixel(focus-.065,.378),light,.09+.086*roar+vfx*.047*cos(beat*.5+j),3)
+   halo(x,.008,.048,.078,light,.39)
+  }
+  halo(center+dir*span*.29,.294,.136,.145,lum,.42+.34*drop)
+ }
+ flush(false)
+ const ph=.381*(1+close*.19)
+ wing47(f.art,center-span*.5,base-.81*ph,span,ph,3,.99,f.pixel,false)
+ flush(false)
+ halo(center,base,.127,.038,black,.94)
+ halo(center,base+.009,.06,.012,black,.92)
+ flush(true)
+ halo(center,.183,.174,.277,lum,.38+.19*roar)
+ halo(center,.304,.194,.05,lum,.26+.27*energy)
+ flush(false)
+ const size=(!f.model?.337:f.cast===0?.362:f.cast===1?.385:f.cast===2?.396:f.cast>=3?.405:.362)*(1+(f.cast>=3?.235:.35)*close)
+ const head=(!f.model?.012:f.cast===0?.001:f.cast===1?0:f.cast===2?-.011:f.cast>=3?-.038:.002)
+ const height=Math.round(size*cv.height),width=Math.round(height*.87)
+ const x=Math.round(center*cv.width-width*.5),y=Math.round((head-(f.model?.018:.006)*close)*cv.height)
+ if(f.model&&gl){
+  gl.activeTexture(gl.TEXTURE0)
+  try{Foundry.onStage47(gl,[x,cv.height-y-height,width,height],scale(lum,.79+.19*energy+.12*drive))}
+  finally{resetStage47()}
+ }
+ if(!gl&&f.model)f.model.style.visibility="visible"
+ // Illustrator sheets remain in their native animated canvas, respecting the
+ // opaque origin of app files. Anchor it to this same camera at the pit lip.
+ const rig=f.rig
+ const scaleY=cv.height/100
+ const clip=Math.max(0,(y+height-cv.height*.351)/scaleY)
+ const transform=[x,y,width,height,clip].join('/')
+ if(f.stamp!==transform){
+  rig.style.cssText='position:fixed;left:'+x*100/cv.width+'vw;top:'+100*y/cv.height+'vh;width:'+width*100/cv.width+'vw;height:'+100*height/cv.height+'vh;transform:none;clip-path:inset(0 0 '+clip+'vh 0)'
+  f.stamp=transform
+ }
+ flush(true)
+ for(const dir of [-1,1]){
+  const x=center+dir*span*.202
+  halo(x,.311,.064,.05,lum,.28+.49*drop+.24*close)
+  if(vfx&&(drive>.54||drop>.08)){
+   const flame=.037+.104*drop+.04*drive+.025*cos(beat)
+   for(let k=0;k<7;k++){
+    const u=(k/7+clock*1.34)%1
+    const xx=x+sin(u*3+k)*.019*u
+    line(xx,base-.019-flame*u,xx+.003*dir,base-.029-flame*u,.00185,lum,.87*(1-u))
+   }
+  }
+ }
+ flush(false)
+ pit47(s,center,base,close,lum)
+ flush(false)
+}
+
+
 function pixel(x,y){return [x*2-1,1-y*2,1]}
-function xyz(x,h,z){let w=1+2.2*z;return [.22*x,-.64*w+3.84*z+2*sy*h,w]}
+function xyz(x,h,z){let w=1+2.2*z;return [.22*x,-.64*w+2*railPitch*z+2*sy*h,w]}
 function sx(p){return (.5+.5*p[0]/p[2])*cv.width}
 function syy(p){return (.5-.5*p[1]/p[2])*cv.height}
 function vertex(p,c,a,u,v,f){
@@ -1562,6 +1763,17 @@ for(let j=0;j<3;j++){
  }
  seats.push(row)
 }
+function crowdKit47(){
+ if(!fans)fanArt()
+ if(gl&&!fanTexture){
+  gl.activeTexture(gl.TEXTURE1);fanTexture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,fanTexture)
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR)
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR)
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,fans)
+  gl.activeTexture(gl.TEXTURE0)
+ }
+}
 function audience(s){
  if(mode==="tutorial")return
  const metal=genre==='metal',rap=genre==='rap',pop=genre==='pop',slow=genre==='blues',indie=genre==='alt'
@@ -1575,15 +1787,7 @@ function audience(s){
  const flash=clamp(drop*.74+energy*.32+response*.32)
  const light=set41===10?blend(seaInk('#41dfc9'),seaInk('#ff8061'),.48+.37*sin(clock*.75)):
   set41===12?blend(seaInk('#558aea'),seaInk('#ffcf75'),.14+.54*downbeat):blend(A,B,.27+.2*sin(clock*.75))
- if(!fans)fanArt()
- if(gl&&!fanTexture){
-  gl.activeTexture(gl.TEXTURE1);fanTexture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,fanTexture)
-  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR)
-  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR)
-  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)
-  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,fans)
-  gl.activeTexture(gl.TEXTURE0)
- }
+ crowdKit47()
  for(let j=0;j<24;j++){const y=.704+j*.0125;quad(pixel(0,y),pixel(1,y),pixel(1,y+.0125),pixel(0,y+.0125),black,Math.min(1,j*.053))}
  for(let row=0;row<3;row++){
   const size=[.029,.047,.068][row],y0=[.705,.779,.902][row]+(cool?.025:0)
@@ -2343,7 +2547,7 @@ function deckSkin(z0,z1){
  // Canvas fallback. Invert the camera at successive scanlines to avoid
  // warping the far edge when no GL context was granted.
  const from=syy(xyz(0,0,z1)),to=Math.min(cv.height,syy(xyz(0,0,z0)))
- const depth=y=>{const f=.82-y/cv.height;return f/(1.92-2.2*f)}
+ const depth=y=>{const f=.82-y/cv.height;return f/(railPitch-2.2*f)}
  ctx.save();ctx.imageSmoothingEnabled=!board.retro
  const step=board.retro?2:3
  for(let y=from;y<to;y+=step){
@@ -2356,7 +2560,7 @@ function deckSkin(z0,z1){
 function keySkin(i,z,target,s,tap){
  const hot=target&&(s.held.has(i)||flash[i]>.45)
  const slot=i+5*(target?(hot?3:2):tap?1:0)
- const w=1+2.2*z,x=.5+.11*(i-2)/w,y=.82-(z*1.92+.018*sy)/w
+ const w=1+2.2*z,x=.5+.11*(i-2)/w,y=.82-(z*railPitch+.018*sy)/w
  const rx=(target?.055:.0475)/w,ry=(target?.052:.044)/w
  const u=1024+slot%2*256,v=Math.floor(slot/2)*160
  const off=target&&i>=(s.lanes||5)
@@ -2479,7 +2683,7 @@ function gem(i,z,target,s,tap=false){
  if(target&&i>=(s.lanes||5))c=scale(c,.32)
  let r=target?.445:.383,rz=target?.020:.0155
  let h=target?.017:.08
- if(!target)z-=(h-.017)*sy/1.92
+ if(!target)z-=(h-.017)*sy/railPitch
  // Raised layered inserts. Their centers meet the target when the note is due.
  let a=ring(x,.004,z,r,rz),b=ring(x,h*.66,z,r*.982,rz*.99)
  let d=ring(x,h,z,r*.87,rz*.8),e=ring(x,h+.004,z,r*.75,rz*.65)
@@ -2551,6 +2755,121 @@ function tapRing(l,z){
 
 // All chord heads use the same world coordinates as the single notes. Render
 // their bracket first, so it cannot cover the attack or the hollow tap symbol.
+// Reserved lanes are a region in chart space, not a fullscreen filter.
+// Draw the warning beneath every note and its sustain, even with particles off.
+function rivalRoad(s,v){
+ const a=v.move,t=s.time,id=duel.id,c=duel.col
+ const h=blend(c,white,.54),z0=a?clamp((a.first-.09-t)/s.speed):0,z1=a?clamp((a.last+.1-t)/s.speed):0
+ const u=v.energy,q=v.phase,amt=.35+u*.65
+ const path=(x,z,x1,w,col,size,alpha)=>{
+  const p=xyz(x,.018,z),e=xyz(x1,.018,w)
+  line(.5+.5*p[0]/p[2],.5-.5*p[1]/p[2],.5+.5*e[0]/e[2],.5-.5*e[1]/e[2],size,col,alpha)
+ }
+ if(v.step==='counter'){
+  for(const side of [-1,1]){
+   let z=q*q
+   strip(side*2.39,side*2.59,z*.6,z+.018,.045,iceBlue,.76*u,white)
+  }
+  if(fx){const e=clamp(q*2.7),x=mix(.5+.11*(v.lane-2),.88,e),y=mix(.81,.31,e)-.24*sin(e*PI)
+   halo(x,y,.064,.092,iceBlue,u)
+   pulseArc(x,y,.015+q*.042,t,t+TAU,white,.82*u,.003,16)
+   if(e===1)pulseArc(.88,.32,.12+q*.22,0,TAU,iceBlue,u,.005,28)
+  }
+  return
+ }
+ if(v.lock>=0&&z1>z0){
+  const x=v.lock-2
+  strip(x-.46,x+.46,z0,z1,.009,black,.89)
+  for(const side of [-1,1])strip(x+side*.38,x+side*.46,z0,z1,.015,c,.84)
+  for(let j=0;j<18;j++){
+   const z=z0+j*.057
+   if(z>=z1)break
+   if(id===5){
+    path(x-.41,z,x+.22,min(z+.019,z1),h,.002,.85)
+    path(x+.22,min(z+.019,z1),x-.13,min(z+.048,z1),c,.002,.94)
+   }else if(id===9){
+    for(let i=-1;i<=1;i++){
+     const p=x+.235*i,wave=sin(t*8+j*2+i*3),dz=.043+.012*wave
+     const fire=(width,d,hue,tip)=>quad(xyz(p-width,.02,z),xyz(p+width,.02,z),xyz(p+width*.78,.02,min(z+d*.54,z1)),xyz(p+width*wave,.02,min(z+d,z1)),hue,.95,0,tip)
+     fire(.115,dz,C(255,56,20),amber)
+     fire(.067,dz*.64,amber,houseGold)
+     fire(.03,dz*.31,houseGold,white)
+    }
+   }else if(id===11){
+    for(const side of [-1,1]){
+     path(x+side*.3,z,x+side*.3,min(z+.052,z1),c,.003,.95)
+     path(x+side*.21,z,x+side*.21,min(z+.023,z1),h,.002,.69)
+    }
+    if(j%3===0)strip(x-.35,x+.35,z,min(z+.01,z1),.021,c,.86)
+   }else{
+    for(const side of [-1,1])path(x+side*.38,z,x-side*.38,min(z+.042,z1),side===1?h:c,.002,.69)
+   }
+  }
+ }
+ if(!fx)return
+ for(const side of [-1,1]){
+  const x=side*2.44,steps=15
+  for(let i=0;i<steps;i++){
+   const z=i/steps,w=(i+1)/steps,ang=TAU*(2*z-t*.8)
+   let value=0,other=0
+   switch(id){
+    case 0:value=.23*(i%2);break
+    case 1:value=.21*sin(ang);other=.21*sin(ang+.81);break
+    case 2:value=abs(sin(ang+5*i))*.4;other=value;break
+    case 3:value=.31*cos(ang*.56);other=.31*cos((ang+.81)*.56);break
+    case 4:value=(i%3===0?.43:0);break
+    case 5:value=(i%2?.16:0)+.1*sin(t*11);break
+    case 6:value=.23*sin(ang*1.5);other=.23*sin(ang*1.5+1.24);break
+    case 7:value=.34*abs(sin(t*2.5));other=value;break
+    case 8:value=.21*(i%3);other=.09;break
+    case 9:value=.31*abs(sin(ang*1.4));break
+    case 10:value=.105*(i%4);other=value;break
+    case 11:value=.12*cos(t*3);other=value;break
+   }
+   path(x+side*value,z,x+side*other,w,i%3?c:h,.0029,amt)
+   if(id===2||id===10)path(x,z,x+side*value,z,h,.003,amt)
+   if(i%4===0)strip(x-.05,x+.05,z,z+.012,.02,h,amt)
+  }
+ }
+ if(v.step==='warn'){
+  const p=clamp((q-.33)*1.52),tx=.5+.11*((v.lock>=0?v.lock:v.lane)-2)/(1+2.2*z0),ty=.82-railPitch*z0/(1+2.2*z0)
+  const orb=e=>[mix(.88,tx,e),mix(.31,ty,e)-.2*sin(e*PI)]
+  for(let i=0;i<9;i++){
+   const a=orb(max(0,p-.026*i)),b=orb(max(0,p-.026*(i+1)))
+   line(...a,...b,.006-.00055*i,i%2?c:h,.83)
+  }
+  const [x,y]=orb(p)
+  halo(x,y,.035,.066,c,.94)
+  pulseArc(x,y,.023+.009*sin(q*PI),t*3,t*3+TAU*.81,h,.8,.002,15)
+ }
+}
+// The outline marks a counter target, independent of tap/strum and of fret colour.
+function counterGem(x,y,w,tint){
+ const r=.046/w
+ for(const d of [-1,1]){
+  const X=x+d*r*.72,Y=y-.052/w
+  const diamond=(rad,color)=>{
+   const w0=rad/aspect
+   quad(pixel(X-w0,Y),pixel(X,Y-rad*1.22),pixel(X+w0,Y),pixel(X,Y+rad*1.22),color,1)
+  }
+  diamond(.0175/w,black)
+  diamond(.014/w,tint)
+  diamond(.0105/w,white)
+ }
+}
+function rivalSeal(v){
+ if(v.lock<0||v.step!=='attack')return
+ const x=.5+.11*(v.lock-2),y=.812,c=duel.col
+ const rect=(rx,ry,col,a=1,dy=0)=>quad(pixel(x-rx,y+dy-ry),pixel(x+rx,y+dy-ry),pixel(x+rx,y+dy+ry),pixel(x-rx,y+dy+ry),col,a)
+ rect(.043,.038,black,.96)
+ for(const d of [-1,1]){
+  line(x-.038,y+d*.033,x+.038,y-d*.033,.005,c,.76)
+  line(x-.038,y+d*.033,x+.038,y-d*.033,.0015,white,.72)
+ }
+ pulseArc(x,y-.007,.018,PI,2*PI,white,1,.004,16)
+ rect(.016,.016,black);rect(.014,.014,houseGold,1,.006);rect(.0025,.007,black,1,.006)
+}
+
 function notes(s){
  const list=s.notes||[],first=max(0,s.idx||0)
  let last=first
@@ -2564,7 +2883,7 @@ function notes(s){
   const n=list[j],z=(n.t-s.time)/s.speed
   if(z<-.086||n.l<0||n.l>4)continue
   const group=n.lanes?.length>1?n.lanes:null,lo=group?min(...group):n.l,hi=group?max(...group):n.l
-  const w=1+2.2*z,y=.82-(z*1.92+.018*sy)/w
+  const w=1+2.2*z,y=.82-(z*railPitch+.018*sy)/w
   if(group){
    const a=lo-2,b=hi-2
    strip(a,b,z-.009,z+.009,.024,black,.94)
@@ -2586,6 +2905,7 @@ function notes(s){
    const linked=n.tap&&(!n.hopo||j!==first||s.combo>0)
    gem(l,z,false,s,linked)
    if(linked&&!board)tapRing(l,z)
+   if(n.rune&&n.rune!==s.cleared+1&&duel&&duel.enemy>0)counterGem(x,y,w,duel.col)
    if(n.accent)accentBadge(x,y,w,l===lo,l===hi)
    halo(x,y-.012/w,.064/w,.013/w,c,.21)
   }
@@ -2743,15 +3063,16 @@ function feedback(s){
  let elapsed=clock-lastHit,gain=clamp(1-elapsed/.43)
  // A veil of reflected light across the far edge of the track.
  const rimInk=board?seaInk(board.edge):A
- halo(.5,.211,.19,.042,rimInk,.42)
- halo(.5,.213,.108,.004,board?seaInk(board.shine):B,.49)
+ const lip47=.82-railPitch*1.04/(1+2.2*1.04)
+ halo(.5,lip47,.19,.042,rimInk,.42)
+ halo(.5,lip47+.002,.108,.004,board?seaInk(board.shine):B,.49)
  for(let dir of [-1,1]){
   let x=.5+dir*.29
   halo(x,.819,.058,.16,rimInk,.22+.24*drive+.36*gain)
   // Each relic pair is represented by one matched pair of faceted rail lights.
   for(let n=0;n<Math.round(deck*5);n++){
    const z=.064+n*.052,w=1+2.2*z,dx=dir*2.703
-   const x=.5+.11*dx/w,y=.82-(1.92*z+sy*.124)/w
+   const x=.5+.11*dx/w,y=.82-(railPitch*z+sy*.124)/w
    const k=fx?.38+.48*power+.14*cos(clock*3.4-n*1.18):.41
    const color=colors[n]
    const p=xyz(dx,.124,z+.013),q=xyz(dx,.124,z-.013)
@@ -3661,6 +3982,8 @@ function draw(s){
  danger=mode==='survival';quiet=mode==='tutorial'||mode==='practice'
  if(danger){A=C(255,20,29);B=blend(B,C(255,95,40),.61)}
  if(quiet){A=mode==='tutorial'?C(75,210,239):C(226,161,105);B=C(245,228,206);drive=0;energy*=.45}
+ const front47=!!(s.playing&&orchestra47?.node?.isConnected&&!orchestra47.desk&&mode!=='tutorial'&&typeof page!=='undefined'&&page==='game')
+ railPitch=front47?1.48:1.92
  ignite(s,dt)
  if(house>=0||set41>=0)city=false
  arena(s.combat)
@@ -3698,16 +4021,18 @@ function draw(s){
  }
  if(duel&&fx){duelBackdrop();volleyDraw()}
  flush(false)
+ if(front47)performance47(s)
  if(fanInk41[set41])crowd41();else audience(s)
  if(s.playing||s.notes?.length){
   const state={...s,speed:max(.5,s.speed||2.5),time:s.time||0,held:s.held||new Set()}
-  track(state);flush(true)
+  track(state);if(duel&&s.clash)rivalRoad(state,s.clash);flush(true)
   if(gl)gl.uniform1f(alphaClock,clock%2048)
   if(fx)fretFire()
   feedback(state);flush(false)
   // Repaint the stationary strike targets last to preserve the colored rims.
   // All notes and their sustains are above every particle, even at Eclipse.
   for(let i=0;i<5;i++)gem(i,0,true,state)
+  if(duel&&s.clash)rivalSeal(s.clash)
   notes(state)
  }
  flush(false)
@@ -3730,5 +4055,5 @@ function reset(){
  duel=null;volley.length=0
  strikes.length=0;flash.fill(0);lastHit=-50;energy=drive=currentShade=roar=drop=0
 }
-window.Stage={init,draw,hit,attack,reset}
+window.Stage={init,draw,hit,attack,reset,place47,stageGL:()=>!!(gl&&orchestra47?.node?.isConnected)}
 })()

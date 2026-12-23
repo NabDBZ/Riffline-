@@ -114,7 +114,17 @@ static void listenHID(void) {
     refresh();
     [win makeFirstResponder:web];
     static BOOL firstVisit = YES;
-    if (firstVisit && [NSProcessInfo.processInfo.arguments containsObject:@"--pogo"])
+    if (firstVisit && [NSProcessInfo.processInfo.arguments containsObject:@"--billie"]) {
+        [view evaluateJavaScript:@"Shop.open();Shop.inspect(Shop.closet.get('c46'));[page,document.querySelector('[data-model41]')?.dataset.model41,!!document.querySelector('canvas.sculpt41')].join(' / ')" completionHandler:^(id info, NSError *error) {
+            NSLog(@"Riffline • Boutique %@ • %@", info ?: error.localizedDescription, devices[@"Kramer"] ?: @"Kramer…");
+        }];
+    }
+    else if (firstVisit && [NSProcessInfo.processInfo.arguments containsObject:@"--duel"]) {
+        [view evaluateJavaScript:@"Arena.setup('duel',0,true,9);[page,document.querySelector('.beast svg')?.dataset.foe].join(' / ')" completionHandler:^(id info, NSError *error) {
+            NSLog(@"Riffline • Duel %@ • %@", info ?: error.localizedDescription, devices[@"Kramer"] ?: @"Kramer…");
+        }];
+    }
+    else if (firstVisit && [NSProcessInfo.processInfo.arguments containsObject:@"--pogo"])
     {
         [view evaluateJavaScript:@"window.Locker?.pogo()" completionHandler:^(id result, NSError *error) {
             if (error) NSLog(@"Riffline • Aperçu indisponible : %@", error.localizedDescription);

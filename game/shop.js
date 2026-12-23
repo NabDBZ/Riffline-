@@ -55,9 +55,10 @@ const actors=models.concat(drawn,[
  ['Nacre','Son scaphandre est réglé sur la fréquence des vagues.','#20efdb',850],
  ['Bitume','La basse du récif, deux pinces et seize pixels de rage.','#ff7959',925]
 ]).map(([name,info,color,cost],i)=>({name,info,color,cost,i,key:'c'+i,three:i<12||i===42||i===43,ink:i>=36&&i<42,art:i>=42?[0,0,2,5][i-42]:i<12?+[0,6,11].includes(i):2+Math.floor((i-12)/6)}))
+Encore.extend(actors)
 const sets=Worlds.sets.map(([name,kind,color,info,cost],i)=>({name,kind,color,info,cost,i,key:'s'+i,scene:true}))
 const all=actors.concat(sets,Stock.all),byKey=Object.fromEntries(all.map(v=>[v.key,v]))
-for(const v of all)v.season=v.scene?v.i>=10:v.part?v.n>(v.part==='axe'?48:36):v.i>=42
+for(const v of all)v.season=v.scene?v.i>=10:v.part?v.n>(v.part==='axe'?48:36):v.i>=42&&v.i<=45
 const storeOnly=v=>!v.season
 const storage='riffline.boutique.v1',slot=()=>Career.data.active
 const initial=()=>({picks:1500,owned:[],skins:{},wall:-1,fav:[],earned:0,paid:0,champions:[],metal:{},patterns:{},loadout:{},loadout42:{},looks:{}})
@@ -104,24 +105,43 @@ function earn(g,won){
  const pay=Math.round((45+1.35*quality+Math.min(50,g.best*.6)+(quality>=95?35:0)+(g.fight?.ko?65:0))*clamp(span/145,.2,1)*(won?1:0.6))
  const act=skin(),newGold=act&&act.three&&!unlocked(act)&&quality>=80&&won&&span>=60
  if(pay>0&&transact(r=>{r.earned+=pay;r.picks+=pay;if(newGold)r.champions.push(act.key)})){
-  if(newGold)g.gold41=act.name
+  if(newGold){g.gold41=act.name;Alerts.send('Finition or débloquée',[act.name])}
   g.coins41=pay
 
  }
 }
-// The season journal and all unlocks are committed together, including currency.
+// Older saves have already received every crossed tier. Only future unlocks
+// populate the inbox. Claiming changes the ledger and balance in one transaction.
 const season={
  read:()=>JSON.parse(JSON.stringify(data.s1||{xp:0,stars:[],seen:false,tracks:[]})),
+ pending:()=>Object.keys(data.passInbox||{}).map(Number).sort((a,b)=>a-b),
  write:(state,loot)=>transact(r=>{
-  if((r.s1?.xp||0)>state.xp)return false
-  for(const prize of loot){
-   if(typeof prize==='number'){r.picks+=prize;r.earned+=prize}
-   else if(byKey[prize]?.season){if(!r.owned.includes(prize))r.owned.push(prize)}
-   else {toast('Récompense introuvable · '+prize);return false}
+  const previous=r.s1?.xp||0
+  if(previous>state.xp||!Number.isFinite(state.xp)||state.xp>2400)return false
+  const start=Math.floor(previous/100)
+  if(Math.floor(state.xp/100)-start!==loot.length)return false
+  r.passInbox??={}
+  for(const [i,prize] of loot.entries()){
+   if(!byKey[prize]?.season&&!(Number.isInteger(prize)&&prize>0))return false
+   r.passInbox[start+i]=prize
   }
   r.s1=state
- })
+ }),
+ claim:(ids,rewards)=>{
+  if(!ids.length)return false
+  return transact(r=>{
+   for(const index of ids){
+    const p=r.passInbox?.[index]
+    if(p==null||p!==rewards[index]||index>=Math.floor((r.s1?.xp||0)/100))return false
+    if(Number.isInteger(p)&&p>0){r.picks+=p;r.earned+=p}
+    else if(byKey[p]?.season){if(!r.owned.includes(p))r.owned.push(p)}
+    else return false
+    delete r.passInbox[index]
+   }
+  })
+ }
 }
+
 const payout=g=>g?.coins41?'<span class="pay41">'+token+'+'+g.coins41+(g.tideXP?' · +'+g.tideXP+' XP S1':'')+(g.gold41?' · Finition or débloquée':'')+'</span>':''
 const rects=[
  [[4,0,392,609],[402,0,416,609],[821,0,433,609],[0,620,409,634],[421,619,396,635],[826,620,428,634]],
@@ -144,7 +164,7 @@ function sprite(v,live=false,custom=null){
  const art='<svg class="cut41 atlas'+col+'" viewBox="'+[x,y,w,h].join(' ')+'" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><svg x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" overflow="hidden"><image href="atlas/'+sheet[col]+'.png" width="1254" height="1254" x="'+(-x)+'" y="'+(-y)+'"/></svg></svg>'
  return live?Players.compose(v,custom||design(v),art,[x,y,w,h]):art
 }
-const display=(look,inPlay=false)=>skin()?'<div class="wear41" style="--paint41:'+skin().color+'">'+sprite(skin(),true)+'</div>':(inPlay?Avatar.stage({...look,rack41:design(null)}):Avatar.draw({...look,rack41:design(null)}))
+const display=(look,inPlay=false)=>skin()?'<div class="wear41" style="--paint41:'+skin().color+'">'+sprite(skin(),true)+'</div>':(inPlay?Avatar.draw({...look,rack41:design(null)}):Avatar.draw({...look,rack41:design(null)}))
 function mounted(){
  Foundry.stop()
  Stock.paint(ui)
@@ -168,7 +188,8 @@ const sequence=[0,3,4,1,2,5]
 const categoryList=(id=tab)=>id===0?['Tous les styles',...families]:id===3?['Toutes les séries',...new Set(Stock.instruments.filter(storeOnly).map(v=>v.kind))]:id===4?['Tous les styles',...Stock.themes]:id===2||id===5?['Tous les articles','Skins','Guitares','Chapeaux','Vestes','Chaussures','Décors']:['Tous les décors']
 const count=i=>[actors.filter(storeOnly).length,sets.filter(storeOnly).length,all.filter(owns).length,Stock.instruments.filter(storeOnly).length,Stock.outfits.filter(storeOnly).length,data.fav.length][i]
 const filter=['Tous','À acheter','Possédés','Favoris']
-const plan=[36,37,38,39,40,41,13,0,30,18,27,5,35,14,1,20,24,31,17,6,22,10,2,26,34,12,15,7,25,23,9,16,28,32,19,11,29,21,3,33,4,8]
+const featured=[46,47,48,94,95,96,97,118,119,120,49,50,51,52,53,121,124,127,130]
+const plan=[...featured,...Array.from({length:actors.length-46},(_,i)=>i+46).filter(i=>!featured.includes(i)),36,37,38,39,40,41,13,0,30,18,27,5,35,14,1,20,24,31,17,6,22,10,2,26,34,12,15,7,25,23,9,16,28,32,19,11,29,21,3,33,4,8]
 const pageSize=8
 const types42=['Tout','Chapeaux','Vestes','Chaussures']
 const orders42=['Sélection','Prix ↑','Prix ↓','A → Z']
@@ -178,7 +199,7 @@ function listing(id,subtype,style,owned,sort){
  if([1,3,4].includes(id))row=row.filter(storeOnly)
  if(id===4&&subtype)row=row.filter(v=>v.part===['','hat','jacket','shoes'][subtype])
  if(style){
-  if(id===0)row=row.filter(v=>v.art===style-1)
+  if(id===0)row=row.filter(v=>v.art===style-1||style===1&&v.three)
   if(id===3||id===4)row=row.filter(v=>v.kind===categoryList(id)[style])
   if(id===2||id===5)row=row.filter(v=>style===1?!v.part&&!v.scene:style===6?v.scene:v.part===['','','axe','hat','jacket','shoes'][style])
  }
@@ -235,7 +256,7 @@ function looks(n=albumSlot,confirm=false,ix=0){
   (stored?btn('Équiper ce look',wear,'cta'):'')+btn(stored?'Remplacer par ma tenue':'Garder ma tenue ici',stored?()=>looks(n,true):put,stored?'btn':'cta')+btn(tab===5?'Retour aux favoris':'Retour à la boutique',draw)
  shell('<div class="inspect41 look42" style="--series:'+(who?.color||'#5bedd7')+';--rare:#ffdb77"><section><div class="vitrine41"><div class="badge41">'+label+'</div><div class="preview41">'+art+'</div></div></section><div class="buySide41 stack">'+title(safe(Career.musician().name)+'  /  '+(confirm?'Nouvelle tenue':stored?'Look mémorisé':'Tenue portée'),confirm?'Remplacer ?':'Mes looks')+'<div class="outfit42">'+rows+'</div>'+controls+'</div></div>',ix,'<span class="hint">'+dot(2)+dot(3)+' Emplacement</span>')
 }
-const tag=v=>v.part?(v.part==='axe'?v.kind:Stock.parts[v.part]+' · '+v.kind):v.scene?v.kind:families[v.art]
+const tag=v=>v.edition?(v.art>1?'3D · '+families[v.art]:'Série 3D'):v.part?(v.part==='axe'?v.kind:Stock.parts[v.part]+' · '+v.kind):v.scene?v.kind:families[v.art]
 const picked=v=>v.part?design()[v.part]===v.n:v.scene?(cfg.house===16+v.i||data.wall===v.i):v===skin()
 const state=v=>picked(v)?(v.scene?(cfg.house===16+v.i&&data.wall===v.i?'Les deux':cfg.house===16+v.i?'En scène':'Fond actif'):'Équipé'):owns(v)?'Acquis':balanceFor(v)
 const balanceFor=v=>token+' '+num(v.cost)
@@ -475,5 +496,5 @@ const closet={
   return v?sprite(v,true,s.gear).replace(/data-gilt="[01]"/,'data-gilt="'+(+!!s.gilt)+'"'):Avatar.draw({...Career.data.look,rack41:s.gear})
  }
 }
-return {season,closet,wardrobe,open,manga,hint,input,key,style,access,filters,section,looks,shortcuts:shorts,skinFor,design,change,tab:switchTab,jump,shift,inspect,info,mounted,display,skin,wallpaper,earn,payout,restore,available:i=>owns(sets[i]),wallet:()=>data.picks}
+return {season,closet,wardrobe,open,manga,hint,input,key,style,access,filters,section,looks,shortcuts:shorts,skinFor,design,change,tab:switchTab,jump,shift,inspect,info,mounted,display,skin,wallpaper,earn,payout,restore,available:i=>owns(sets[i]),wallet:()=>data.picks,balance}
 })()

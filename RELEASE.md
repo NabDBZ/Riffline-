@@ -1,4 +1,15 @@
-## Riffline 4.6.0 · Port-Cassette
+## Riffline 4.6.3 · Port-Cassette
+
+Ton artiste joue au centre de la scène. Les premiers rangs lèvent les bras et leurs téléphones au rythme du morceau. Quand le public s’enflamme, la caméra se rapproche sans déplacer la ligne de frappe.
+
+### Nouveautés depuis la 4.6.0
+
+- **Concerts** — 29 décors de scène et sept nouveaux personnages 3D, dont Billie Pop, Miso et Griotte. Les tenues et les guitares équipées restent visibles en concert.
+- **Survie et Duel libre** — 12 boss animés annoncent leurs attaques. Réussis les notes marquées pour les contrer. La vitesse de défilement peut varier pendant une attaque, la musique garde son tempo.
+- **Saison 1** — nouvel accueil, alertes de déblocage et bouton pour récupérer toutes les récompenses disponibles.
+- **Menus** — choix du français ou de l’anglais et extraits musicaux en lecture aléatoire.
+
+### Installation
 
 Télécharge **un seul fichier** pour ton ordinateur dans la liste ci-dessous.
 

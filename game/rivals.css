@@ -1,0 +1,76 @@
+/* Stage props live in the concert pass, below the spectators and the notes.
+   The rack still provides the same rig for the outfit preview and the stage. */
+#hud #battle #concert47{position:absolute;inset:0;pointer-events:none}
+#concert47>:is(.plinth47,.lamps47,.rig47),#concert47 .camera47 .model41{visibility:hidden}
+#hud #battle #concert47 .wear41:before{content:none}
+#hud #battle #concert47 .camera47>.wear41,#concert47 .camera47>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 .4vh .45vh #0b061c7a)}
+#hud #battle #mePortrait{height:1.4vh;margin:0}
+#hud #battle #mePortrait:before{content:none}
+#battle .me .number{top:102%}
+#hud:has(#concert47) #mission{position:fixed;top:12%;left:2.7vw;width:25.5vw;max-width:26vw;text-align:left;transform:none;font-size:min(1.41vw,2.18vh);white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#hud:has(#concert47) #boost40{top:3.5%;left:auto;right:9vw;width:19vw}
+#hud:has(#concert47) #dropLabel{left:2.5vw;top:21%;width:23vw}
+#hud.arena:has(#concert47) #dropLabel{left:1.9vw;top:37%;width:21vw}
+#hud:has(#concert47) #count{left:23%;top:19%}
+#hud:has(#concert47) #feel{top:74.2%}
+#hud:not(.arena):has(#concert47) #vibe{top:60.2%}
+#hud:not(.arena):has(#concert47) #performance{top:60.2%}
+#hud.arena:has(#concert47) #mission{top:29.4vh;left:1.2vw;width:22vw;max-width:22vw;transform:none}
+#hud.arena:has(#concert47) .me .counter{top:0}
+#hud.arena:has(#concert47) #meDamage{top:145%}
+@media(max-aspect-ratio:4/3){
+ #hud:has(#concert47) header .track{max-width:30vw}
+ #hud:has(#concert47) #mission{max-width:27vw}
+}
+.concert47.sample47{position:absolute;isolation:isolate;pointer-events:none;width:min(16.5vw,28vh);height:min(17vw,29vh);left:1vw;top:33vh}
+.concert47.sample47 .plinth47{position:absolute;inset:0;width:100%;height:100%}
+.pixel47 .plinth47{image-rendering:pixelated}
+.concert47.sample47 .camera47{position:absolute;inset:0 0 5%;transform:translateY(var(--rise47))}
+#ui .concert47.sample47 .camera47>.wear41,#ui .concert47.sample47 .camera47>svg{position:absolute;inset:0;width:100%;height:100%}
+/* Combat callouts occupy the rival's side of the stage, outside the lane projection. */
+#rivalSpeech{position:absolute;top:14%;left:50%;transform:translateX(-50%) rotate(-4deg);max-width:109%;white-space:nowrap;z-index:6;color:#100f19;background:var(--ink);font:900 italic min(1.44vw,2.16vh)/1.05 var(--heading);text-transform:uppercase;letter-spacing:-.012em;padding:.24em .68em;border:2px solid #14111d;box-shadow:.15em .16em 0 #070412;pointer-events:none;animation:heckle .16s ease-out}
+#rivalSpeech:empty{display:none}
+#rivalSpeech:after{content:"";position:absolute;left:29%;top:96%;width:14%;height:38%;clip-path:polygon(0 0,100% 0,72% 100%);background:inherit}
+@keyframes heckle{from{transform:translateX(-50%) rotate(5deg) scale(.55)}}
+#foePortrait[data-move=warn]:before{box-shadow:0 0 2vh var(--ink),inset 0 0 1.7em var(--ink)}
+#foePortrait[data-move=counter]:before{background:repeating-conic-gradient(#47f6ee66 0 7deg,#162645 7deg 19deg);border-color:#aafff7}
+#foePortrait[data-move=counter]~#rivalSpeech{background:#8affeb}
+#foePortrait[data-move=attack]~.counter,#foePortrait[data-move=warn]~.counter{border-color:var(--boss);box-shadow:0 .28em var(--boss)}
+#hud.arena .foe .counter{width:100%;top:.1vh}
+#hud.arena .foe .counter span{font:700 min(1.06vw,1.8vh)/1.25 var(--heading);color:#fff7d8;letter-spacing:.02em;text-transform:uppercase;min-height:1.25em}
+#hud.arena #mission[data-move]{border-bottom:2px solid currentColor;padding:.24em .72em;background:#090817e8;font-size:min(1.44vw,2.4vh);color:#fff5dc}
+#hud.arena #mission[data-move=counter]{color:#94fff2}
+#hud.arena .foe .number{top:60%;right:78%;white-space:nowrap;font-size:min(2.03vw,3.32vh)}
+#hud.arena #foePortrait[data-phase=ko]~#rivalSpeech{display:none}
+#hud.arena #foePortrait[data-phase=ko]{opacity:.6}
+#hud.arena .foe .life{overflow:hidden}
+#foePortrait [data-joint]{pointer-events:none}
+@media(prefers-reduced-motion:reduce){#rivalSpeech{animation:none}}
+
+#hud #battle #foePortrait{width:min(22vw,28vh);height:26vh;isolation:isolate}
+#hud #battle #foePortrait:before{inset:-20% -8% -7%;border:none;box-shadow:none;background:radial-gradient(ellipse,#100b20 3%,#10082099 38%,transparent 72%);border-radius:0;transform:none}
+#battle #foePortrait .bossActor{width:117%;height:117%;left:-8.5%;top:-9%;filter:drop-shadow(0 .35vh .19vh #0a0518dd)}
+#battle #foePortrait[data-move=attack] .bossActor{filter:drop-shadow(0 0 .74vh var(--ink)) drop-shadow(0 .35vh .22vh #11051b)}
+#battle #foePortrait[data-move=counter] .bossActor{filter:drop-shadow(0 0 .6vh #8affeb) saturate(.43)}
+#battle #foePortrait[data-move=warn]:before{background:radial-gradient(ellipse closest-side,var(--ink),#0904107a 70%,transparent)}
+#battle .foe .badgeLife{z-index:2}
+#battle .foe #rivalSpeech{top:13%;left:36%;font-size:min(1.28vw,2.03vh)}
+.beast>svg.bossActor{width:100%;height:106%;top:-7%}
+.enemyBill .beast>svg.bossActor{top:-11%}
+
+.radio47{display:flex;align-items:center;gap:.15em;background:#121322c9;border:1px solid #ffffff38;border-radius:2em;font-size:min(1.05vw,1.8vh);padding:.15em .6em}
+.radio47 button,#ui .radio47 #listen{cursor:pointer;display:flex;align-items:center;gap:.51em;border:none;outline:none;color:white;background:none;min-width:0;padding:.28em .4em;font:700 1em/1.3 var(--mono)}
+.radio47 button:hover{color:#ffda48}
+.radio47 b{max-width:16vw;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;font-family:inherit}
+.radio47 #listen.playing span,.unclaimed47{color:#89ffce}
+#ui .fsTab{position:relative}
+.unclaimed47{position:absolute;right:-.2em;top:.02em;box-shadow:0 0 0 2px #0c0c1d;border-radius:100%;font:900 .77em/1.4em var(--mono);padding:0 .25em;background:#e32151;color:white;min-width:1.4em}
+.tPass .collect47{background:#ffdb4c;padding:.67em 1.4em;color:#18142a;font:900 1.35em/1 var(--heading);text-transform:uppercase;border-radius:.2em;box-shadow:0 .24em #bd580d}
+.tPass .collect47:hover{background:white}
+.collect47 kbd{background:#0002;padding:.04em .35em;border:1px solid #0006;font-size:.75em}
+.tGrid .tTile i.due47{color:#190c27;background:#ffcf38;border-radius:100%;padding:.09em .2em}
+.prize47{position:fixed;right:2vw;bottom:9vh;z-index:150;max-width:30vw;background:#14162df7;color:#fff;box-shadow:0 .4em 1em #09041188;font:700 min(1.18vw,1.85vh)/1.3 system-ui;padding:.84em 1.25em;border-left:.42em solid #ffce36;cursor:pointer;animation:award47 .29s ease-out}
+.prize47 strong{display:block;color:#ffdb48;text-transform:uppercase;font:900 italic 1.42em var(--heading);margin-bottom:.22em}
+body.inplay .prize47{display:none}
+@keyframes award47{from{opacity:.2;transform:translate(16%,0)}}
+@media(prefers-reduced-motion:reduce){.prize47{animation:none}}

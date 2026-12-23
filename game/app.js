@@ -9,7 +9,7 @@ if(cfg.binding.length!==7||new Set(cfg.binding).size!==7)cfg.binding=defaults.sl
 function saveCfg(){save('prefs2',cfg);Music.volume(cfg.vol/100)}
 saveCfg()
 const roles=['Lead','Rythmique','Basse'],roleIds=['lead','rhythm','bass'],roleInfo=['Joue les riffs et les mélodies dans le haut du mix.','Suis les attaques et les accents des accords.','Ancre le groupe avec les fréquences graves.'],levels=['Débutant','Intermédiaire','Difficile'],themes=['Auto','Fournaise','Orage','Néon','Givre'],themeIds=['','inferno','volt','neon','frost'],modeNames={season:'Saison 1',market:'Boutique',overdrive:'Overdrive',arcade:'Arcade',practice:'Studio',tour:'Tournée',survival:'Mort subite',arena:'Survie',loge:'La loge',shelf:'Bibliothèque',control:'Régie',tutorial:'Tutoriel'}
-const modeKeys=['arcade','tour','arena','practice','tutorial','loge','shelf','control','overdrive','market','season'],captions=['Choisis ton morceau, ton rôle et ta scène.','Roguelike · Quatre concerts, une seule vie.','Dix concerts, douze adversaires et un choix à chaque étape.','Travaille un passage au ralenti et en boucle.','Apprends à jouer tes premières notes avec la Kramer.','Retrouve tes skins, tes guitares, tes tenues et tes artistes.','Explore les pochettes, les artistes et les genres.','Teste les salles, les publics et les effets.','Huit défis arcade · Choisis ton ultime et entre en scène.','42 skins · 48 guitares · 108 vêtements · 10 décors.','La marée muette · 9 concerts et 24 récompenses.']
+const modeKeys=['arcade','tour','arena','practice','tutorial','loge','shelf','control','overdrive','market','season']
 const shapes={bolt:'M14 2 4 14h7l-1 8 10-13h-7z',gear:'M10 2h4l.7 2.7 2.3 1.2 2.6-.7 2 3.5-2 2v2.6l2 2-2 3.5-2.6-.7-2.3 1.2L14 22h-4l-.7-2.7L7 18l-2.6.8-2-3.5 2-2v-2.6l-2-2 2-3.5 2.6.7 2.3-1.2z M15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0',full:'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6',next:'m7 3 10 9-10 9',prev:'m17 3-10 9 10 9',play:'M6 3v18l14-9z',add:'M12 3v18M3 12h18',fire:'M12 22C0 21 3 11 8 7c0 3 2 4 2 4 3-3 2-8 1-10 11 6 14 20 1 21zM10 21q-3-3 3-8 4 6 0 8',disc:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0M6 10q1-4 5-4m2 12q4-1 5-4',shield:'M12 2 3 6v6q1 6 9 10 8-4 9-10V6zM8 12l3 3 5-6',heart:'M12 21 3 12C-2 5 7 0 12 6 17 0 26 5 21 12z',star:'M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z',time:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M12 5v7l4 3',up:'M12 22V3M4 11l8-8 8 8',sound:'M4 10v4M8 6v12M12 2v20M16 6v12M20 9v6'}
 const icon=n=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="'+shapes[n]+'"/></svg>'
 const logo='<svg viewBox="0 0 571 143" aria-label="Riffline"><g fill="currentColor" transform="translate(34 10) skewX(-15)"><path fill-rule="evenodd" d="M0 124V4h62l13 12v43L58 71l22 39-34 5-18-40v44zm28-94v24h16l3-4V30z"/><path d="M83 4h28v102l-28 5zM120 4h68v25h-40v14h31v25h-31v35l-28 2zM195 4h65l-10 25h-27v14h23l-9 25h-14v34h-28zM287 4h28v73h28v27l-56-2zM351 4h28v103l-28-2zM388 4h27l20 47V4h27v112l-27-4-20-47v45l-27-2zM471 4h60v26h-33v16h25v24h-25v23l34 8v26l-61-10z"/><path fill="#ff5425" d="M265 0h21l-18 44h17l-48 87 14-63h-13z"/></g></svg>'
@@ -33,12 +33,12 @@ function highlight(index,scroll=false){
  if(scroll)el.scrollIntoView({block:'nearest'})
  Audition.sync();Arena.hint(focus);if(page==='rushHub')Rush.hint(focus);if(page==='market')Shop.hint(focus);if(page==='locker')Locker.hint(focus);if(page==='pieces')Pieces.hint(focus)
  if(page==='seasonPass')Season.hint(focus);if(page==='seasonJournal')Season.log(focus)
- if(page==='home'&&$('caption')){$('caption').textContent=captions[focus];document.body.classList.toggle('tidal',focus===10)}
+ if(page==='home')Frontstage.paint(active[focus])
 }
 function mount(markup,at=0){
  ui.innerHTML=markup;active=[...ui.querySelectorAll('[data-n]')];focus=0
  active.forEach((b,i)=>{b.onclick=e=>{highlight(i);activate(e.target.closest('.choice .value svg:first-child')?-1:1)};b.onmousemove=()=>{if(i!==focus)highlight(i)}})
- highlight(at,true);if(page==='lobby'&&!active[focus]?.classList.contains('pick'))ui.querySelector('.selected')?.scrollIntoView({block:'nearest'});updateDevice();Shop.mounted()
+ highlight(at,true);if(page==='lobby'&&!active[focus]?.classList.contains('pick'))ui.querySelector('.selected')?.scrollIntoView({block:'nearest'});updateDevice();Shop.mounted();RivalMotion.poster()
 }
 function activate(dir=1){const el=active[focus];if(el){Music.sfx('select');actions[+el.dataset.n]?.(dir)}}
 function clear(p,back){if(window.Foundry&&p!=='pause'){Foundry.stop();Players.stop()}if(p==='load'||p==='game'){$('toast').className='';clearTimeout(toastTimer)}Audition.enter(p);page=p;actions=[];active=[];learn=-1;onBack=back||home;document.body.className=p==='home'?'home':p==='game'||p==='pause'?'inplay':p==='settings'||p==='cal'?'settings':'lobby '+mode;hud.hidden=!['game','pause'].includes(p)}
@@ -53,9 +53,9 @@ function full(){window.RifflinePC?window.RifflinePC.fullscreen():window.webkit?.
 function title(k,h){return '<div class="title"><small>'+k+'</small><h2>'+h+'</h2></div>'}
 function updateDevice(){let e=$('device');if(e){e.classList.toggle('ok',!!unit&&!unit.includes('indisponible')&&!unit.includes('attente'));e.innerHTML='<i></i>'+safe(unit||'Clavier · A S D F G')}}
 function device(s){let lost=unit.includes('USB actif')&&!s.includes('USB actif');unit=s;updateDevice();if(lost){Drive.disconnect();prev=0;held.clear();if(page==='game')pauseGame();toast('Guitare déconnectée')}}
-function home(at=0){
- Music.stop();session=null;run=null;clear('home',()=>{});mode='arcade'
- shell('<div class="portPoster"></div>'+Shop.wallpaper()+Career.hero()+'<div class="hero word">'+logo+'<div class="overWord"><i></i>LA MARÉE MUETTE<i></i></div></div><div class="menu">'+modeKeys.map((key,i)=>btn('<small>'+String(i+1).padStart(2,'0')+'</small>'+modeNames[key]+'<span class="arrow">'+icon('next')+'</span>',()=>{mode=key;if(key==='practice')tempo=2;if(key==='season')Season.open();else if(key==='market')Shop.open();else if(key==='overdrive')Rush.hub();else if(key==='tutorial')lesson(0);else if(key==='arena')Arena.hub();else if(key==='loge')Locker.open();else if(key==='shelf')Shelf.front();else if(key==='control')Hall.open();else lobby()},'nav')).join('')+'</div><p id="caption"></p>',at,'<span class="cap"><button onclick="Drive.test()" class="hint"><span class="key">K</span> Tester la guitare</button></span>')
+function home(at=10){
+ Music.stop();session=null;run=null;clear('home',()=>Frontstage.reset());mode='arcade'
+ Frontstage.render(at)
 }
 function choice(label,value,fn,cls='choice'){
  return btn('<small>'+label+'</small><span class="value">'+icon('prev')+safe(value)+icon('next')+'</span>',fn,cls)
@@ -385,8 +385,8 @@ function songNow(g,clock=performance.now()){
 // Only unmatched picks wait for the fret. The first timestamp always wins.
 const inputDelay=.125,splitReport=.045
 function highFret(){
- const lanes=3+(session?.diff??2)
- for(let i=lanes-1;i>=0;i--)if(held.has(i))return i
+ const lanes=3+(session?.diff??2),mute=Rivals.muted(session)
+ for(let i=lanes-1;i>=0;i--)if(i!==mute&&held.has(i))return i
  return -1
 }
 function stray(g,now){
@@ -400,18 +400,18 @@ function settlePick(g,now,force=false){
  const p=g.pendingPick
  if(!p||(!force&&now-p.when<=splitReport*g.rate+1e-8))return
  g.pendingPick=null
- stray(g,p.when)
+ if(!p.sealed)stray(g,p.when)
 }
 function fretted(n,played){
  if(!n.lanes)return n.l===played
  // A chord requires the listed buttons. A lower fret may stay down behind a single note.
  return n.lanes.includes(played)&&n.lanes.every(l=>held.has(l))&&
-  cfg.binding.slice(0,5).every((_,i)=>!held.has(i)||n.lanes.includes(i))
+  cfg.binding.slice(0,5).every((_,i)=>!held.has(i)||n.lanes.includes(i)||i===Rivals.muted(session))
 }
 function strike(lane,lag=0,retry=null){
  const g=session
  if(page!=='game'||g.finished)return
- if(lane<5&&lane>=3+g.diff)return
+ if(lane<5&&(lane>=3+g.diff||lane===Rivals.muted(g)))return
  const now=retry?.when??(songNow(g)-lag*.001*g.rate),t=now-cfg.audio*.001*g.rate
  Drive.clock(g,now)
  if(t<g.from-g.window-1e-8)return
@@ -451,8 +451,8 @@ function strike(lane,lag=0,retry=null){
   if(fingers&&g.notes[g.idx].l===played&&Math.abs(g.notes[g.idx].t-t)<=g.window)g.notes[g.idx].prepared=true
   if(!g.strum&&lane<5&&g.notes[g.idx].lanes?.includes(lane)&&Math.abs(g.notes[g.idx].t-t)<=g.window+1e-8)return
   if(!retry&&!fingers){
-   if(lane>=5&&Math.abs(g.notes[g.idx].t-t)<=g.window+1e-8)g.pendingPick={lane,when:now}
-   else stray(g,now)
+   if(lane>=5&&Math.abs(g.notes[g.idx].t-t)<=g.window+1e-8)g.pendingPick={lane,when:now,sealed:played<0&&held.has(Rivals.muted(g))}
+   else if(played>=0||!held.has(Rivals.muted(g)))stray(g,now)
   }
   return
  }
@@ -482,7 +482,7 @@ function strike(lane,lag=0,retry=null){
  flash(n.hold?'Maintiens !':perfect&&n.accent&&Math.abs(delta)<=.035*g.rate?'Critique !':n.lanes?'Accord !':n.accent?'Accent ×2':fingers?'Lié !':perfect?'Parfait':delta<0?'En avance':'En retard',perfect?'perfect':'')
  if(!g.song.dynamic&&(mode==='tutorial'||mode==='practice'))Music.sfx('hit')
 }
-function textAt(id,text){let e=$(id);if(e.textContent!==String(text))e.textContent=text}
+function textAt(id,text){if(page==='game'&&Lang.english()&&typeof text==='string'&&id!=='songname')text=Lang.text(text);let e=$(id);if(e.textContent!==String(text))e.textContent=text}
 const instruments={kick:'Grosse caisse',snare:'Caisse claire',hat:'Charleston',vocals:'Voix',bass:'Basse',tone:'Mélodie',guitar:'Guitare',other:'Riff'}
 function frame(){
  if(page!=='game')return
@@ -518,7 +518,8 @@ function frame(){
  const drop=meterFrame(g,t,clock)
  const streak=Hall.live(g,boost);Career.live(g)
  const [beatOffset,beatStrength]=g.pulse(visualT)
- Stage.draw({...Drive.update(g,t),classicTrack:cfg.trackStyle===1,axe:g.look.axe,bossEffect:g.fight?.effect||'',songId:g.song.id,duration:g.song.duration,profile:g.profile,streak,beatOffset,beatStrength,house:g.house,genre:g.genre,fx:g.fx,deck:g.duos||0,trail:mode==='tutorial'?0:g.look.trail,combat:Arena.scene(g),drop,crowd:g.crowd,rating:g.possible?grade(g):50,sustain:g.sustain,time:visualT,clock:clock*.001,notes:g.notes,idx:visualIndex,held,combo:g.combo,energy:Music.energy(g.song,t),theme:g.theme,speed:g.travel,lanes:3+g.diff,playing:true,boost,mode:mode==='practice'&&g.song.id==='freeze'&&section===3?'arcade':mode,venue:run?.at||0,bpm:g.song.bpm,difficulty:g.diff,section:Math.max(0,(g.song.cues||[0]).filter(x=>x<=t).length-1)})
+ const clash=g.fight?Rivals.state(g.fight,g,visualT):null
+ Stage.draw({...Drive.update(g,t),classicTrack:cfg.trackStyle===1,axe:g.look.axe,bossEffect:g.fight?.effect||'',songId:g.song.id,duration:g.song.duration,profile:g.profile,streak,beatOffset,beatStrength,house:g.house,genre:g.genre,fx:g.fx,deck:g.duos||0,trail:mode==='tutorial'?0:g.look.trail,combat:Arena.scene(g),drop,crowd:g.crowd,rating:g.possible?grade(g):50,sustain:g.sustain,time:visualT,clock:clock*.001,notes:g.notes,idx:visualIndex,held,combo:g.combo,energy:Music.energy(g.song,t),theme:g.theme,clash,cleared:g.fight?.counterWave,speed:Rivals.speed(g,visualT,clash),lanes:3+g.diff,playing:true,boost,mode:mode==='practice'&&g.song.id==='freeze'&&section===3?'arcade':mode,venue:run?.at||0,bpm:g.song.bpm,difficulty:g.diff,section:Math.max(0,(g.song.cues||[0]).filter(x=>x<=t).length-1)})
  textAt('cur',fmt(t-g.from));$('progress').style.width=(100*clamp((t-g.from)/(g.to-g.from),0,1))+'%'
  textAt('score',num(g.score));textAt('acc',g.idx?percent+' %':'— %');textAt('multi','×'+multi(g));textAt('combo',g.combo)
  hud.classList.toggle('boost',boost);if(!g.fight)hud.classList.toggle('danger',mode==='survival'&&g.lives<=2||!!run&&run.hp<25)
@@ -526,7 +527,7 @@ function frame(){
  $('bar').style.width=(boost?(g.boost-t)/g.rate*12.5:(g.combo%threshold)*100/threshold)+'%'
  textAt('gauge',boost?'Bonus · '+Math.ceil((g.boost-t)/g.rate)+' s':'Bonus dans '+(threshold-g.combo%threshold))
  textAt('mission',mode==='season'?Season.mission(g):mode==='overdrive'?Rush.mission(g,t):run?venues[run.at]+'   /   Public '+Math.ceil(run.hp)+' %'+(g.shield?'  ◇ '+g.shield:''):mode==='survival'?'♥ '.repeat(g.lives)+'♡ '.repeat(5-g.lives):mode==='practice'?'Boucle '+g.loop+' · '+Math.round(g.rate*100)+' %'+(g.lastGrade!=null?' · Préc. '+g.lastGrade+'/100':''):mode==='tutorial'?'Tiens la couleur et gratte':Hall.halls[g.house]+'  /  '+(g.song.sections?.[Math.max(0,g.song.cues.filter(x=>x<=t).length-1)]||'Arcade'))
- Arena.tick(g);frameId=requestAnimationFrame(frame)
+ Arena.tick(g,visualT,clash);frameId=requestAnimationFrame(frame)
 }
 function finish(won){
  const g=session;if(!g||g.finished)return
@@ -608,7 +609,8 @@ function openSettings(){
 }
 function closeSettings(){
  if(cal)endCal()
- if(fromSettings==='crates')Crates.panel()
+ if(fromSettings==='home')Frontstage.restore()
+ else if(fromSettings==='crates')Crates.panel()
  else if(fromSettings.startsWith('season'))Season.restore()
  else if(fromSettings.startsWith('pieces'))Pieces.restore()
  else if(fromSettings.startsWith('locker'))Locker.restore()
@@ -635,7 +637,7 @@ function closeSettings(){
 function settings(at=0){
  clear('settings',closeSettings)
  const step=(title,k,delta,min,max,fmt)=>choice(title,fmt(cfg[k]),d=>{cfg[k]=clamp(cfg[k]+delta*d,min,max);saveCfg();settings(focus)})
- let left=choice('Mix',cfg.live?'Interactif':'Original',()=>{cfg.live=!cfg.live;saveCfg();settings(focus);toast('Effet au prochain morceau')})+btn(icon('sound')+' Calibrer le son',()=>calIntro('audio'))+step('Retard audio','audio',5,-300,300,signed)+btn(icon('time')+' Calibrer l’image',()=>calIntro('visual'))+step('Avance visuelle','visual',5,-300,300,signed)+step('Volume','vol',5,0,100,n=>n+' %')+step('Foule','crowd',5,0,100,n=>n+' %')+step('Défilement','speed',1,0,2,n=>['Lent','Normal','Rapide'][n])+btn('Terminé',closeSettings,'cta')
+ let left=choice('Mix',cfg.live?'Interactif':'Original',()=>{cfg.live=!cfg.live;saveCfg();settings(focus);toast('Effet au prochain morceau')})+btn(icon('sound')+' Calibrer le son',()=>calIntro('audio'))+step('Retard audio','audio',5,-300,300,signed)+btn(icon('time')+' Calibrer l’image',()=>calIntro('visual'))+step('Avance visuelle','visual',5,-300,300,signed)+step('Volume','vol',5,0,100,n=>n+' %')+step('Foule','crowd',5,0,100,n=>n+' %')+step('Défilement','speed',1,0,2,n=>['Lent','Normal','Rapide'][n])+choice('Langue',Lang.english()?'English':'Français',Lang.flip)+btn('Terminé',closeSettings,'cta')
  let right=labels.map((s,i)=>btn((i<5?dot(i):'↕')+s+'<span class="pill">'+(cfg.binding[i]===defaults[i]?'Kramer':'Personnalisé')+' · '+(i<5?'ASDFG'[i]:i===5?'↑':'↓')+'</span>',()=>{learn=i;$('learn').textContent='Appuie sur le bouton pour « '+s+' » ou Échap pour annuler.'},'btn pad','id="pad'+i+'" style="--color:'+(colors[i]||'#eee')+'"')).join('')
  right+=(fromSettings==='pause'||run?'':btn('Balance sur Chrome en feu',soundcheckIntro))+btn('Restaurer les touches Kramer',()=>{cfg.binding=defaults.slice();cfg.hid=[];delete cfg.driveKeys;saveCfg();settings(focus)})
  shell(title('Réglages / Son et image','Calibration')+'<div class="layout"><div class="stack">'+left+'</div><div class="stack">'+right+'<p id="learn">Teste les touches ou clique sur une ligne pour la modifier.</p></div></div>',at,'<span class="hint">'+dot(2)+dot(3)+' Ajuster · 5 ms</span>')
@@ -733,7 +735,7 @@ function kramer(mask,ms=0){
  if(page==='pieces'&&(down&32)&&!cfg.binding.includes(32)){Pieces.nextGroup();return}
  if(page==='locker'&&(down&32)&&!cfg.binding.includes(32)){Locker.more();return}
  if(page==='market'&&(down&32)&&!cfg.binding.includes(32)){Shop.filters();return}
- if((page.startsWith('market')||page.startsWith('locker')||page.startsWith('pieces')||page.startsWith('season'))&&cfg.binding.some(b=>down&b)){
+ if((page==='home'||page.startsWith('market')||page.startsWith('locker')||page.startsWith('pieces')||page.startsWith('season'))&&cfg.binding.some(b=>down&b)){
   const pressed=cfg.binding.findIndex(b=>down&b)
   press(pressed,true,clamp(ms,0,inputDelay*1000))
   return
@@ -764,6 +766,7 @@ function press(i,on,lag=0){
  if(cal){if(i>=5)tapCal(lag);else if(i===1)back();return}
  if(page==='game'){if(i<5||session.strum)strike(i<5&&session.pendingPick&&session.strum?highFret():i,lag);return}
  if(page==='load')return
+ if(page==='home'&&Frontstage.input(i))return
  if(page.startsWith('season')&&Season.input(i))return
  if(page==='pieces'&&Pieces.input(i))return
  if(page==='locker'&&Locker.input(i))return
@@ -779,7 +782,6 @@ function press(i,on,lag=0){
  if(i>=5){highlight(focus+(i===5?-1:1),true);Music.sfx('click')}
  else if(i===0)activate()
  else if(i===1)back()
- else if(i===4&&page==='home')openSettings()
  else if(i===2||i===3){if(active[focus]?.classList.contains('choice')&&!active[focus].classList.contains('plot'))activate(i===2?-1:1);else highlight(focus+(i===2?-1:1),true)}
 }
 function keys(e){
@@ -796,9 +798,10 @@ function keys(e){
  if(page==='locker'&&down&&Locker.key(k,e.repeat)){e.preventDefault();return}
  if(down&&e.repeat&&k==='F'&&(page==='market'||page==='marketShow')){e.preventDefault();return}
  if(down&&!e.repeat&&page.startsWith('market')&&Shop.key(k)){e.preventDefault();return}
- if(page==='home'&&k==='K'&&down&&!e.repeat){Drive.test();return}
+ if(page==='home'&&Frontstage.key(k,down,e))return
  if(page==='testKramer'){if(down&&['ESCAPE','ENTER'].includes(k))back();e.preventDefault();return}
  if(k==='N'&&page==='wardrobe'){if(down&&!e.repeat)Career.rename();return}
+ if(k==='N'&&$('listen')&&down&&!e.repeat){e.preventDefault();Audition.skip();return}
  if(k==='M'&&$('listen')){if(down&&!e.repeat)Audition.toggle();return}
  if(down&&e.repeat&&page==='game'){e.preventDefault();return}
  if(['ENTER','ESCAPE','ARROWLEFT','ARROWRIGHT','TAB'].includes(k)){

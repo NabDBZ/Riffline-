@@ -30,8 +30,29 @@ function persist(s,points,g){
  s.xp=Math.min(2400,s.xp+points)
  const loot=prizes.slice(old,tier(s))
  if(!Shop.season.write(s,loot))return false
+ if(loot.length)Alerts.send('Passe · À récupérer',loot.map(prizeName),true)
  if(g){g.tideXP=s.xp-g.tideFrom;g.tideLoot=loot}
  return true
+}
+function headline(){
+ const s=readState(),i=next(s),level=tier(s)
+ return {seen:s.seen,done:i===shows.length,total:shows.length,completed:i,
+   title:shows[i]?.[0],level,tiers:prizes.length,progress:level===prizes.length?100:s.xp%100}
+}
+function spotlight(){
+ const s=headline(),index=Math.min(s.level,s.tiers-1),p=prizes[index]
+ const title=s.level===s.tiers?'Passe complet':'Palier '+num2(index+1)+' · Encore '+(100-s.progress)+' XP'
+ return '<div class="fsPrize" style="--tint:'+(shop.get(p)?.color||'#ffdf42')+'"><div class="tShowcase">'+showPrize(p,true)+'</div><div class="fsPrizeInfo"><small>'+title+'</small><strong>'+prizeName(p)+'</strong><span><i style="width:'+s.progress+'%"></i></span></div></div>'
+}
+let direct=false
+function continueShow(){
+ const s=readState()
+ if(!s.seen)return open()
+ run=null;session=null;mode='season';Music.stop()
+ show=Math.min(shows.length-1,next(s))
+ if(next(s)===shows.length)return journal(show)
+ direct=true
+ setup()
 }
 function open(){
  run=null;session=null;mode='season';Music.stop()
@@ -47,7 +68,7 @@ function movie(){
   const s=readState(),first=!s.seen
   if(first){s.seen=true;if(!persist(s,100))return goHome()}
   hub(first?0:3)
-  if(first)toast('Pogo rejoint ta Loge  ·  Palier 01')
+  if(first)toast('Pogo à récupérer dans le passe  ·  Palier 01')
  }
  goto('Movie',leave,movie)
  mount('<div class="tFilm"><canvas id="s1Film" width="1600" height="900"></canvas>'+btn(dot(0)+' Passer   ↵',leave,'skip43')+'</div>')
@@ -58,6 +79,7 @@ function progress(s){
  return '<div class="tLevel"><div class="spread"><small>Passe  /  '+num2(n)+' sur 24</small><strong>'+(n===24?'Complet':s.xp%100+' / 100 XP')+'</strong></div><div class="tLine"><i style="width:'+(n===24?100:s.xp%100)+'%"></i></div></div>'
 }
 function hub(at=0){
+ direct=false
  session=null;run=null
  const s=readState(),i=next(s),done=i===9
  show=Math.min(8,i)
@@ -67,6 +89,7 @@ function hub(at=0){
  shell('<section class="tHub"><div class="tHero"><small class="tTag">Saison 01  /  Port-Cassette</small><h1>La marée<br><em>muette</em></h1>'+progress(s)+'<div class="tActions">'+items+'</div></div><aside class="tRoute">'+route+'</aside></section>',at)
 }
 function journal(i=show){
+ direct=false
  const s=readState(),lim=next(s)
  show=Math.min(8,i,lim)
  goto('Journal',()=>hub(2),()=>journal(show))
@@ -119,7 +142,7 @@ function bind(g){g.house=26+chapter();g.tide=target(g)}
 function start(){if(page!=='seasonSetup')return;run=null;return launch(chosen())}
 function setup(at=6){
  session=null
- goto('Setup',()=>journal(show),()=>setup(at))
+ goto('Setup',direct?goHome:()=>journal(show),()=>setup(at))
  const c=chapters[chapter()],song=chosen(),s=readState()
  const change=(k,d,n)=>{cfg[k]=wrap(cfg[k]+d,n);saveCfg();setup(focus)}
  const draw=()=>{const tracks=songs(),pool=tracks.map((v,i)=>i).filter(i=>i!==selected&&!s.tracks.some(x=>x?.title===tracks[i].title));selected=pool.length?pool[Math.floor(Math.random()*pool.length)]:wrap(selected+1,tracks.length);setup(1)}
@@ -162,6 +185,7 @@ function companion(){
  frame(performance.now())
 }
 function result(g){
+ direct=false
  const i=g.tide.id,k=Math.floor(i/3),yes=!!g.tideStars,end=i%3===2,s=readState(),ch=chapters[k]
  goto('Result',()=>hub(),()=>result(g))
  const loot=(g.tideLoot||[]).map((v,j)=>'<div class="tDrop" style="--loot:'+(shop.get(v)?.color||'#ffb849')+';--d:'+j+'"><div>'+showPrize(v,false)+'</div><b>'+prizeName(v)+'</b></div>').join('')
@@ -176,19 +200,28 @@ const prizeName=p=>typeof p==='number'?p+' médiators':shop.get(p).name
 const coin=n=>'<div class="tCoin"><svg viewBox="0 0 80 86"><path d="M7 21Q8 7 40 7T73 21Q69 51 40 79Q11 52 7 21Z" fill="#da792d" stroke="#61341e" stroke-width="5"/><path d="M7 17Q8 3 40 3T73 17Q69 47 40 75Q11 48 7 17Z" fill="#ffc339" stroke="#ffe786" stroke-width="4"/><path d="M42 15L23 38H38L32 57L55 30H41L53 15Z" fill="#ad470b"/></svg><b>× '+n+'</b></div>'
 const showPrize=(p,live)=>typeof p==='number'?coin(p):shop.sprite(shop.get(p),live,{...Rack.base,...Rack.standard})
 let returning=()=>hub(1),painting=false
+function collect(n){
+ const picks=Shop.season.pending().filter(i=>n==null||n===i)
+ if(!picks.length)return false
+ if(!Shop.season.claim(picks,prizes))return false
+ Alerts.send('Récompenses reçues',picks.map(i=>prizeName(prizes[i])),true)
+ pass(pos,returning)
+ return true
+}
 function pass(index,backTo=()=>hub(1)){
  const s=readState(),level=tier(s)
- pos=index??Math.max(0,level-1);leaf=Math.floor(pos/8)
+ const inbox=Shop.season.pending()
+ pos=index??inbox[0]??Math.max(0,level-1);leaf=Math.floor(pos/8)
  returning=backTo
  goto('Pass',backTo,()=>pass(pos,backTo))
  const cards=prizes.slice(leaf*8,leaf*8+8).map((p,i)=>{
   const n=leaf*8+i,v=shop.get(p),own=n<level
-  return btn('<div class="tTileArt">'+showPrize(p,false)+'</div><small>'+num2(n+1)+'</small>'+(own?'<i>✓</i>':'')+'<strong>'+prizeName(p)+'</strong>',()=>choose(n),'tTile'+(own?' mine':''),'style="--tint:'+(v?.color||'#ffb533')+'"')
+  return btn('<div class="tTileArt">'+showPrize(p,false)+'</div><small>'+num2(n+1)+'</small>'+(inbox.includes(n)?'<i class="due47">★</i>':own?'<i>✓</i>':'')+'<strong>'+prizeName(p)+'</strong>',()=>choose(n),'tTile'+(own?' mine':''),'style="--tint:'+(v?.color||'#ffb533')+'"')
  }).join('')
  const row=[0,1,2].map(n=>'<button class="'+(leaf===n?'current':'')+'" onclick="Season.turn('+n+')">'+num2(n*8+1)+' – '+num2(n*8+8)+'</button>').join('')
- const lbl='Un palier tous les 100 XP. Termine tes concerts avec au moins 25 % des notes réussies. Les victoires et les étoiles de la saison donnent un bonus.'
+ const lbl=inbox.length?'<button class="collect47" onclick="Season.collect()">Tout récupérer · '+inbox.length+' <kbd>C</kbd></button>':'Un palier tous les 100 XP. Termine tes concerts avec au moins 25 % des notes réussies. Les victoires et les étoiles de la saison donnent un bonus.'
  painting=true
- shell('<div class="tPass"><article><small class="tTag">Saison 01  /  Gratuit</small><h2>Passe de saison</h2>'+progress(s)+'<div class="tGrid">'+cards+'</div><div class="tTabs">'+row+'</div><p>'+lbl+'</p></article><aside id="s1Preview"></aside></div>',pos%8,'<span class="hint">'+dot(2)+dot(3)+' Paliers</span><span class="hint">'+dot(4)+' La Loge</span>')
+ shell('<div class="tPass"><article><small class="tTag">Saison 01  /  Gratuit</small><h2>Passe de saison</h2>'+progress(s)+'<div class="tGrid">'+cards+'</div><div class="tTabs">'+row+'</div><p>'+lbl+'</p></article><aside id="s1Preview"></aside></div>',pos%8,'<span class="hint">'+dot(2)+dot(3)+' Paliers</span><span class="hint">'+dot(4)+(inbox.length?' Tout récupérer':' La Loge')+'</span>')
  painting=false
 }
 function hint(i){
@@ -200,11 +233,12 @@ function hint(i){
  const p=prizes[pos],v=shop.get(p),s=readState(),own=tier(s)>pos
  const label=v?(v.scene?'Décor':v.part?Stock.parts[v.part]:'Skin  /  '+shop.tag(v)):'Monnaie du jeu'
  el.style.setProperty('--tint',v?.color||'#ffc037')
- el.innerHTML='<div class="tShowcase">'+showPrize(p,true)+'</div><small>'+num2(pos+1)+'  /  '+label+'</small><h2>'+prizeName(p)+'</h2><p>'+(v?.info||'Des médiators à dépenser dans la boutique.')+'</p><button class="tStatus" onclick="Season.choose()">'+(own?v?'✓  Voir dans la Loge   ↗':'✓  Crédités  ·  Boutique   ↗':'Encore '+num((pos+1)*100-s.xp)+' XP')+'</button>'
+ el.innerHTML='<div class="tShowcase">'+showPrize(p,true)+'</div><small>'+num2(pos+1)+'  /  '+label+'</small><h2>'+prizeName(p)+'</h2><p>'+(v?.info||'Des médiators à dépenser dans la boutique.')+'</p><button class="tStatus" onclick="Season.choose()">'+(Shop.season.pending().includes(pos)?'Récupérer  ↗':own?v?'✓  Voir dans la Loge   ↗':'✓  Crédités  ·  Boutique   ↗':'Encore '+num((pos+1)*100-s.xp)+' XP')+'</button>'
  if(!painting)Shop.mounted()
 }
 function choose(n=pos){
  if(n>=tier(readState()))return toast('Palier '+(n+1)+'  ·  '+num((n+1)*100-readState().xp)+' XP à gagner')
+ if(Shop.season.pending().includes(n))return collect(n)
  const p=prizes[n],v=shop.get(p)
  const toPass=()=>pass(n,returning)
  if(!v)return Shop.open(toPass)
@@ -216,6 +250,7 @@ function input(i){
  if(page==='seasonSetup'&&i===4){Audition.toggle();return true}
  if(page!=='seasonPass')return false
  if(i===2||i===3)turn(leaf+(i===2?-1:1))
+ else if(i===4&&Shop.season.pending().length)collect()
  else if(i===4)Locker.open(()=>pass(pos,returning))
  else if(i>=5){
   const n=wrap(pos+(i===5?-1:1),24)
@@ -225,10 +260,11 @@ function input(i){
 }
 function key(k){
  if(page!=='seasonPass')return false
+ if(k==='C'){collect();return true}
  if(k==='PAGEUP'||k==='PAGEDOWN')return input(k==='PAGEUP'?2:3)
  if(k==='ARROWLEFT'||k==='ARROWRIGHT')return input(k==='ARROWLEFT'?5:6)
  if(k==='L')return input(4)
  return false
 }
-return {open,pass,hub,hint,choose,turn,setup,start,bind,mission,earn,result,log,input,key,restore:()=>resume(),movie,journal}
+return {headline,collect,spotlight,continueShow,open,pass,hub,hint,choose,turn,setup,start,bind,mission,earn,result,log,input,key,restore:()=>resume(),movie,journal}
 })()

@@ -170,8 +170,8 @@ function pulse(b,g){
  const time=typeof Music!=='undefined'?Music.time():n.t
  const warn=w.type===7||w.type===6||w.type===11?w.stop-w.focus:w.stop-Math.ceil((w.stop-w.start)*.35)
  w.armed=g.idx>=warn||time>=g.notes[Math.max(w.start,warn)].t-1.85
- b.effect=w.armed&&w.value<w.need?effects[b.boss]:''
- if(b.boss===11)silence(b,!!(n.quiet&&w.value<w.need&&time>=n.t-.45||b.silent&&w.value<w.need))
+ b.effect=w.armed&&!w.disarmed&&w.value<w.need?effects[b.boss]:''
+ if(b.boss===11)silence(b,!w.disarmed&&!!(n.quiet&&w.value<w.need&&time>=n.t-.45||b.silent&&w.value<w.need))
 }
 
 function waves(notes,boss,danger,diff=1){
@@ -233,15 +233,19 @@ function waves(notes,boss,danger,diff=1){
  }
  return list
 }
-function begin(r,notes,boon=''){
+function begin(r,notes,boon='',opt={}){
  const boss=index(r),danger=hard(r)
+ const diff=r.config?.diff??1
+ const base=notes.map(n=>({...n}))
+ const phrases=waves(notes,boss,danger,diff)
+ Rivals.compose(notes,phrases,boss,diff,danger,opt)
  const weight=notes.reduce((s,n)=>s+(n.accent?2:1)+(n.hold?.35:0),0)
  const resistance=(r.kind==='saga'?.60+.035*r.at:r.kind==='rush'?.78+.048*r.at:r.kind==='day'?.84:.67+.035*Math.min(5,boss))
  const max=Math.max(1,weight*resistance*(1+(r.hand?.length||0)*.024)*(r.event==='elite'?1.08:1))
  const hp=Math.min(maxHP(r),r.hp+(boon==='heal'?12:0))
  const b={r,boss,danger,hp,maxHP:maxHP(r),max,enemy:max,boon,weight,charge:0,capacity:has(r,'charge')?65:100,
   scoreBoost:(has(r,'score')?1.3:1)*(boon==='glory'?1.35:1),miss:Math.min(9,(danger?264:218)/notes.length),
-  wave:0,waves:waves(notes,boss,danger,r.config?.diff),blocks:0,bursts:0,shield:has(r,'shield')?3:0,encore:0,encoreBest:0,heals:0,revived:r.revived,ko:false,phase:1}
+  wave:0,waves:phrases,base,counters:0,counterAt:-Infinity,blocks:0,bursts:0,shield:has(r,'shield')?3:0,encore:0,encoreBest:0,heals:0,revived:r.revived,ko:false,phase:1}
  b.refined=refine(r)
  b.vamp=0;b.fire=0;b.burn=0;b.shards=0;b.ice=b.refined.ice;b.effect='';b.silent=false;b.finishName=finishers[boss]
  b.damageMultiplier=1+forgePower(r)
@@ -321,6 +325,8 @@ function judge(b,g,n,kind,perfect,f){
   power=Deck.onHit(b,g,n,perfect,power,burst)
   const nova=has(r,'nuke')&&g.combo>0&&g.combo%b.refined.nuke===0
   dealDamage(b,power*b.damageMultiplier,burst||nova?'burst':perfect&&n.accent?'crit':'hit',f)
+  b.impactAt=n.t
+  Rivals.score(b,g,n,perfect,dealDamage,f)
   wave.streak++
   const t=wave.type
   wave.tally=(wave.tally||0)+Number(!!(t===0||t===2&&perfect||t===3&&n.accent||t===5&&n.pulse||t===6&&n.echo||t===7&&n.mirror||t===8&&n.crystal||t===11&&n.quiet))
@@ -328,7 +334,7 @@ function judge(b,g,n,kind,perfect,f){
   if(perfect&&g.look?.persona===0)wave.shogun=1
   wave.value=wave.tally+(wave.shogun||0)
   if(t===9&&wave.streak%3===0)b.burn=Math.max(0,b.burn-1)
-  if(t===11&&wave.value>=wave.need)silence(b,false)
+  if(t===11&&(wave.disarmed||wave.value>=wave.need))silence(b,false)
  }else{
   wave.streak=0;b.verse=0;if(!Deck.has(r,18))b.charge=Math.max(0,b.charge-7)
   if(wave.type===9)b.burn=Math.min(5,b.burn+1)
@@ -336,7 +342,7 @@ function judge(b,g,n,kind,perfect,f){
   hurt(b,b.miss*(has(r,'talon')?b.refined.talon:1)*(r.event==='curse'?1.5:1)*(1+.13*b.burn)*(kind==='extra'?.7:1)*(n?.accent?1.18:1),f)
  }
  if(kind!=='extra'&&g.idx>=wave.stop&&!b.ko&&b.hp>0){
-  if(wave.value>=wave.need){
+  if(wave.disarmed||wave.value>=wave.need){
    b.blocks++
    if(b.parryHeal>0)b.hp=Math.min(b.maxHP,b.hp+b.parryHeal)
    if(wave.type===9)b.burn=0
@@ -345,9 +351,13 @@ function judge(b,g,n,kind,perfect,f){
    if(has(r,'cadence'))b.charge=Math.min(b.capacity,b.charge+16)
    if(Deck.pair(r,3))Deck.heal(b,3)
    if(has(r,'parry'))dealDamage(b,.02*b.max,'crit',f)
-   if(!b.ko)f('block',1,'Parade')
+   if(!b.ko&&!wave.disarmed)f('block',1,'Parade')
   }else if(b.ice){b.ice--;f('block',1,'Gel')}
-  else hurt(b,Math.min(16,(b.danger?70:50)/b.waves.length)*(has(r,'armor')?.5:1)*(b.boss===5?1.35:1),f)
+  else {
+   const health=b.hp
+   hurt(b,Math.min(16,(b.danger?70:50)/b.waves.length)*(has(r,'armor')?.5:1)*(b.boss===5?1.35:1),f)
+   if(b.hp<health)b.retortAt=n.t
+  }
   b.wave++
   silence(b,false)
  }

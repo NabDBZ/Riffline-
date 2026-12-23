@@ -73,6 +73,7 @@ function earn(g,win,info=null){
  store()
  for(const item of crates)before.add(item.code)
  const newItems=unlocked(true).filter(item=>!before.has(item.code)).map(item=>item.name)
+ Alerts.send('Collection agrandie',[...crates.map(c=>options()[c.k]?.[c.i]),...newItems,evolved])
  return {xp,crates,evolved,promotion:previous!==titleOf(artist)?artist.name+' · '+titleOf(artist):'',newItems}
 }
 function badge(){

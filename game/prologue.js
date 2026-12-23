@@ -26,7 +26,7 @@ function rect(x,y,w,h,k,r=0,b,l=4){
 }
 function path(d,k,b,w=4){let p=paths.get(d);if(!p)paths.set(d,p=new Path2D(d));if(k){c.fillStyle=k;c.fill(p)}if(b){c.strokeStyle=b;c.lineWidth=w;c.stroke(p)}}
 function line(k,w,...pts){c.beginPath();c.moveTo(pts[0],pts[1]);for(let i=2;i<pts.length;i+=2)c.lineTo(pts[i],pts[i+1]);fill(null,k,w)}
-function label(str,x,y,h,k,max=1500,weight=900,style=''){c.textAlign='center';c.textBaseline='middle';c.font=style+' '+weight+' '+h+'px "Avenir Next","Helvetica Neue",sans-serif';c.fillStyle=k;c.fillText(str,x,y,max)}
+function label(str,x,y,h,k,max=1500,weight=900,style=''){c.textAlign='center';c.textBaseline='middle';c.font=style+' '+weight+' '+h+'px "Avenir Next","Helvetica Neue",sans-serif';c.fillStyle=k;c.fillText(Lang.text(str),x,y,max)}
 function flash(x,y,s,k=paper){at(x,y,s,0,()=>path('M0 -50 Q4 -4 28 0 Q4 4 0 50 Q-4 4 -28 0 Q-4 -4 0 -50Z',k))}
 function burst(x,y,t,col=mint){
  for(let i=0;i<19;i++){let a=i*2.4,r=65+52*(i%4)+t*270;line(col,5+3*(i%3),x+cos(a)*r,y+sin(a)*r,x+cos(a)*(r+130),y+sin(a)*(r+130))}
