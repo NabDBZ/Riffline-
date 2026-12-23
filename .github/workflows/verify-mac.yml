@@ -1,0 +1,38 @@
+name: Test macOS installation
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [.github/workflows/verify-mac.yml, VERSION]
+permissions:
+  contents: read
+jobs:
+  intel:
+    runs-on: macos-15-intel
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node scripts/check.cjs
+      - run: bash scripts/mac.sh
+      - name: Mount image, install into an empty directory and verify resources
+        run: |
+          set -euo pipefail
+          mount="$RUNNER_TEMP/volume"
+          dest="$RUNNER_TEMP/Applications"
+          mkdir -p "$mount" "$dest"
+          hdiutil attach -readonly -nobrowse -mountpoint "$mount" dist/Riffline-macOS-Universal.dmg
+          test "$(readlink "$mount/Applications")" = /Applications
+          app="$dest/Riffline.app"
+          ditto "$mount/Riffline.app" "$app"
+          hdiutil detach "$mount"
+          codesign --verify --strict --deep "$app"
+          lipo "$app/Contents/MacOS/Riffline" -verify_arch arm64 x86_64
+          cmp assets/Riffline.icns "$app/Contents/Resources/Riffline.icns"
+          for f in game/*; do diff -qr "$f" "$app/Contents/Resources/$(basename "$f")"; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac-intel-verified
+          path: dist/Riffline-macOS-Universal.dmg
+          if-no-files-found: error
