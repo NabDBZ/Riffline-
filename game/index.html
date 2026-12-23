@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="fr"><head><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Riffline</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="arena.css"><link rel="stylesheet" href="festival.css"><link rel="stylesheet" href="tour33.css"><link rel="stylesheet" href="world40.css"><link rel="stylesheet" href="artists40.css"><link rel="stylesheet" href="road40.css"><link rel="stylesheet" href="drive.css"><link rel="stylesheet" href="shop.css"><link rel="stylesheet" href="locker.css"><link rel="stylesheet" href="season.css"><link rel="stylesheet" href="crates.css"></head>
+<body><div id="art"></div><canvas id="world"></canvas><div id="hud" hidden>
+ <div id="boost40" hidden></div><div id="battle"></div><header><div class="track"><i></i><div><h3 id="songname"></h3><small id="part"></small></div></div><div id="mission"></div><button id="pause" onclick="pauseGame()" aria-label="Pause">Ⅱ</button></header>
+ <div class="points"><i id="seal40"></i><small>SCORE</small><strong id="score"></strong><div id="multi"></div><div class="meter"><i id="bar"></i></div><small id="gauge"></small></div>
+ <div class="streak"><small>COMBO</small><strong id="combo"></strong><span id="acc"></span><div id="heat32"></div></div>
+ <div id="vibe"><small>PUBLIC</small><b id="publicLive"></b><div><i id="liveMeter"></i></div></div>
+ <div id="performance"><small>PERFORMANCE</small><b id="ratingLive"></b></div><div id="dropLabel"></div><div id="gesture"></div><div id="syncinfo"></div><div id="anthem"></div><div id="feel"></div><div id="count"></div><div id="lanes"></div>
+ <div class="timeline"><span id="cur"></span><div class="meter"><i id="progress"></i></div><span id="duration"></span></div>
+</div><div id="ui"></div><aside id="toast"></aside><input id="import" type="file" accept="audio/*,.mp3,.wav,.m4a,.aac,.aif,.aiff,.flac" hidden>
+<script src="desktop.js"></script><script src="music.js"></script><script src="plate41.js"></script><script src="worlds.js"></script><script src="fingerboards.js"></script><script src="scene.js"></script><script src="audition.js"></script><script src="phrasing.js"></script><script src="app.js"></script><script src="deck.js"></script><script src="hall.js"></script><script src="road40.js"></script><script src="fight.js"></script><script src="avatar.js"></script><script src="enemies.js"></script><script src="career.js"></script><script src="arena.js"></script><script src="crates.js"></script><script src="shelf.js"></script><script src="drive.js"></script><script src="rush.js"></script><script src="instruments.js"></script><script src="hats.js"></script><script src="shoes.js"></script><script src="jackets.js"></script><script src="costumes.js"></script><script src="signatures.js"></script><script src="rack.js"></script><script src="stock.js"></script><script src="players.js"></script><script src="pogo.js"></script><script src="foundry.js"></script><script src="shop.js"></script><script src="locker.js"></script><script src="pieces.js"></script><script src="duo.js"></script><script src="prologue.js"></script><script src="season.js"></script><script>
+home(10)
+if(window.RifflinePC)PCControls.start()
+Crates.restore().catch(()=>toast("Impossible de charger les fichiers locaux."))
+</script></body></html>

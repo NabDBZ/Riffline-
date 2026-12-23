@@ -1,0 +1,317 @@
+window.Arena=(()=>{
+'use strict'
+const formats={
+ saga:['Survie','10 concerts','Dix duels, trois routes entre chaque scène. Forge tes objets, combine 22 cartes et détrône le Roi du silence.'],
+ rush:['Boss Rush','5 élites','Affronte cinq des douze boss en version élite. Aucun soin automatique entre deux concerts.'],
+ duel:['Duel libre','1 combat','Choisis ton adversaire et ton morceau. Affronte le boss à volonté et gagne ses accessoires.'],
+ day:['Défi du jour','1 défi','Un morceau, un rôle et un boss pour toute la journée. Vaincs le boss pour gagner un bonus unique de 65 XP.'],
+ sudden:['Mort subite','5 vies','Chaque erreur coûte une vie. Une série de vingt notes en restaure une.']
+}
+const bonus={heal:['Balance','+12 PV avant la scène','#95ffb3'],rage:['Distorsion','+10 % de dégâts','#ff7c4f'],glory:['Tête d’affiche','+35 % de points','#ffdb66']}
+const zones=['La Fonderie','Le Vivarium','Le Satellite','Les Abysses','Le Panthéon','La Faille','Le Lagon','Le Castelet','La Crypte','Le Zénith','Le Labyrinthe','Le Néant']
+const permanent=r=>r&&['saga','rush'].includes(r.kind)
+const key='checkpoint3'
+const pad=n=>String(n).padStart(2,'0')
+const stamp=()=>{const d=new Date();return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()}
+function daily(){
+ const day=stamp(),pool=Music.catalog
+ return {day,s:pool[(day*59+3)%pool.length],boss:(day*5+1)%Foes.list.length,role:day%3}
+}
+let saved=read(key,null),route3=null,choiceKind='saga',candidate=0,duelSong=0,lastPanel=null,config=null
+function checkpoint(){
+ if(!permanent(route3))return
+ saved=JSON.parse(JSON.stringify(route3));save(key,saved)
+}
+function state(){return route3}
+function screen(which,back,restore){
+ mode='arena';clear(which,back);lastPanel=restore
+}
+function restore(){if(lastPanel)lastPanel();else hub()}
+function showHub(idx){return ()=>hub(idx)}
+function hub(at=0){
+ Music.stop();session=null;run=null;route3=null
+ screen('arenaHub',()=>home(2),showHub(at))
+ const hero=(saved?Fight.index(saved):4)
+ const buttons=(saved?btn('<span>Reprendre</span><small>'+formats[saved.kind][0]+' · '+pad(saved.at+1)+' / '+Fight.total(saved.kind)+'</small>',resume,'door resume'):'')+
+ Object.entries(formats).map(([k,v])=>btn('<span>'+v[0]+'</span><small>'+v[1]+'</small>',()=>k==='sudden'?(mode='survival',lobby()):setup(k),'door')).join('')
+ shell('<div class="posterHub"><div class="gates">'+title('Riffline  /  Arène','Survie')+buttons+'<p id="doorTip"></p></div><div id="bill" class="enemyBill"></div></div>',at)
+ hint(at)
+}
+function poster(i,tag='',name=''){
+ const m=Foes.list[i]
+ return '<div class="beast" style="--ink:'+m.color+'"><div class="disk"></div>'+Foes.art(i)+'<div class="slab"><small>'+tag+'</small><strong>'+(name||m.name)+'</strong></div></div>'
+}
+function hint(i){
+ if(page==='persona')return Career.studioTip(i)
+ if(page==='arenaMap')return Road40.mapHint(i)
+ if(page==='arenaHand')return Deck.hint(route3,i)
+ if(page==='caches33')return Career.displayPrize(i)
+ if(page==='bench')return Career.benchHint(i)
+ if(page==='wardrobe')return Career.hint(i)
+ if(page==='arenaHub'&&$('doorTip')){
+  const k=Object.keys(formats)[i-Number(!!saved)]
+  const boss=!k?Fight.index(saved):k==='day'?daily().boss:k==='rush'?9:k==='duel'?6:k==='sudden'?3:11
+  const tag=!k?'Sauvegarde locale':k==='day'?safe(daily().s.title):k==='sudden'?'Ancienne survie':k==='saga'?'Boss final   /   10':'Arène   /   '+pad(boss+1)
+  $('bill').innerHTML=poster(boss,tag,k==='sudden'?'Mort subite':'')
+  $('doorTip').textContent=k?formats[k][2]:'Reprends ta partie au dernier choix sauvegardé. '+Math.ceil(saved.hp)+' PV · '+num(saved.total)+' points.'
+ }
+}
+function setup(kind,at,reset=true){
+ const today=daily()
+ choiceKind=kind
+ if(reset){
+  config={diff:cfg.diff,role:kind==='day'?today.role:cfg.role,strum:cfg.strum}
+  candidate=kind==='day'?today.boss:5
+  duelSong=selected
+ }
+ const f=formats[kind],i=Object.keys(formats).indexOf(kind)+Number(!!saved)
+ const again=()=>setup(kind,focus,false)
+ screen('arenaSetup',showHub(i),()=>setup(kind,at,false))
+ const q=(k,label,values)=>choice(label,values[config[k]],d=>{config[k]=wrap(config[k]+d,values.length);again()})
+ const single=kind==='duel',day=kind==='day'
+ const selectedSong=day?today.s:songs()[duelSong]
+ const opts=(single?choice('Boss',Foes.list[candidate].name,d=>{candidate=wrap(candidate+d,Foes.list.length);again()})+
+ btn(icon('disc')+'<span class="clip">'+safe(selectedSong.title)+'</span>',()=>Shelf.open(i=>{duelSong=i;setup(kind,1,false)},()=>setup(kind,1,false)),'btn duelSong',Audition.tag(selectedSong)):'')+
+ (!day?q('role','Rôle',roles):'<div class="dailyTitle"><h3>'+safe(today.s.title)+'</h3>'+roles[config.role]+' · '+today.s.bpm+' BPM · Record '+num(Career.data.records[dayKey(today.day,config)]||0)+'</div>')+
+ q('diff','Niveau',levels)+choice('Jeu',config.strum?'Médiator':'Touches seules',()=>{config.strum=!config.strum;again()})
+ const foe=Foes.list[candidate]
+ const desc=single||day?Fight.signatures[candidate][2]:f[2]
+ const more=btn('Règles du combat',()=>rules(()=>setup(kind,at,false)))+(!day?btn(icon('add')+' Importer',()=>file('setup')):'')
+ const action=btn(icon('play')+(single||day?'Affronter '+foe.name:'Choisir un titre'),()=>{
+  if((kind==='saga'||kind==='rush')&&saved)replace()
+  else begin()
+ },'cta')
+ shell('<div class="posterHub"><div class="gates setup">'+title(f[1]+'   /   '+(day?new Date().toLocaleDateString('fr-CA'):'Arène'),f[0])+'<p>'+desc+'</p>'+opts+'<div class="pair">'+more+'</div>'+action+'</div><div class="enemyBill">'+poster(candidate,(single||day?'Attaque · '+Fight.signatures[candidate][0]:'Premier adversaire'))+'</div></div>',at??actions.length-1)
+}
+function replace(){
+ const cancel=()=>setup(choiceKind,undefined,false)
+ screen('arenaReplace',cancel,cancel)
+ dialog('Nouvelle partie ?','Ta progression actuelle de '+formats[saved.kind][0]+' au concert '+(saved.at+1)+' sera remplacée. Tes accessoires resteront dans la loge.',btn('Garder ma partie',cancel,'cta')+btn('Recommencer',begin))
+}
+function rules(back){
+ screen('arenaRules',back,()=>rules(back))
+ const row=(n,h,p)=>'<div class="rule"><strong>0'+n+'</strong><div><h3>'+h+'</h3><p>'+p+'</p></div></div>'
+ shell(title('Survie    /    Mode d’emploi','Le combat')+'<div class="rules">'+row(1,'Frappe','Attaque à chaque note réussie. Gratte les chevrons dorés pour doubler les dégâts. Les anneaux se jouent sans gratter.')+row(2,'Pare','Suis l’objectif sous le boss. Atteins-le avant la fin de la phrase pour bloquer sa riposte. Les erreurs coûtent aussi des PV.')+row(3,'Décharge','Les notes précises chargent ta jauge. Pleine, elle libère une attaque au prochain accent ou palier de 8 notes.')+row(4,'Achève le boss','Vide sa barre de vie avant la fin du morceau. Après le K.O., enchaîne 12 notes pour gagner 5 000 points sans risquer tes PV.')+row(5,'Équipe-toi','Tu as deux relances d’objets par partie. Active quatre cartes au maximum. Deux de la même famille déclenchent un duo.')+row(6,'Reviens','La partie est sauvegardée entre les concerts. Une défaite termine la série. Ton expérience et tes accessoires restent acquis.')+'</div><div class="actions">'+btn('Compris',back,'cta')+'</div>')
+}
+const dayKey=(day,c)=>['day',day,c.diff,+c.strum].join('.')
+function begin(){
+ const kind=choiceKind
+ route3=Fight.start(kind,config,candidate)
+ if(kind==='day'){
+  route3.date=stamp()
+  return play(daily().s)
+ }
+ if(kind==='duel')return play(songs()[duelSong])
+ return roads()
+}
+function resume(){
+ if(!saved)return hub()
+ route3=JSON.parse(JSON.stringify(saved))
+ choiceKind=route3.kind;config=route3.config
+ Deck.init(route3)
+ if(route3.phase==='draft')return draft()
+ if(route3.phase==='loot')return reward()
+ roads()
+}
+function routeTape(r){
+ const row=Array.from({length:Fight.total(r.kind)},(_,i)=>'<div class="'+(i===r.at?'active':i<r.at?'done':'')+'" style="--rival:'+Foes.list[Fight.index({...r,at:i})].color+'">'+(i<r.at?'✓':pad(i+1))+'</div>').join('')
+ return '<div class="strip">'+row+'</div>'
+}
+function roadAPI(){return {screen,checkpoint,roads,hub,inventory,poster,routeTape,rules}}
+function inventory(r){
+ return '<div class="belt"><b>'+Math.ceil(r.hp)+' / '+Fight.maxHP(r)+' PV</b><strong class="coin40">'+(r.coins||0)+' jetons</strong>'+r.items.slice(-4).map(k=>'<span style="--gem:'+Fight.relics[k][3]+'" title="'+Fight.relics[k][0]+'">'+icon(Fight.relics[k][2])+'</span>').join('')+'<small>'+num(r.total)+' PTS</small></div>'
+}
+function roads(preferred=''){
+ const r=Deck.init(route3),config=r.config
+ clearTimeout(toastTimer);$('toast').className=''
+ session=null
+ if(r.detour)return Road40.open(r,roadAPI())
+ screen('arenaRoad',()=>hub(),()=>roads())
+ const ix=Fight.index(r),m=Foes.list[ix],sig=Fight.signatures[ix]
+ const lib=songs(),ids=Fight.choose(r,lib,preferred)
+ checkpoint()
+ const tracks=ids.map((id,i)=>{
+  const s=lib.find(x=>x.id===id),boost=bonus[r.boons[i]]
+  const count=Shelf.trackInfo(s,roleIds[config.role],config.diff)
+  return btn(cover(s)+'<div class="songtext"><b>'+safe(s.title)+'</b><small>'+safe(s.artist)+' · '+s.bpm+' BPM · '+Hall.halls[Hall.plan(s).house]+' · '+fmt(Math.round(s.duration))+(count?' · '+count+' notes':'')+'</small></div><div class="plus" style="--gem:'+boost[2]+'">'+boost[0]+'<small>'+boost[1]+'</small></div>',()=>play(s,r.boons[i]),'trackOffer',Audition.tag(s))
+ }).join('')
+ const actions=btn('Mes cartes · '+r.hand.length+'/4',()=>hand())+btn('Objets · '+r.items.length,()=>pack(roads))+btn('Importer',()=>file('road'))+btn('La loge',()=>Locker.open(()=>roads()))
+ shell('<div class="roadWrap" style="--ink:'+m.color+'"><div class="spread">'+title(formats[r.kind][0]+'   /   '+roles[config.role]+'   ·   '+levels[config.diff], 'Concert '+pad(r.at+1)+' <i>/ '+Fight.total(r.kind)+'</i>')+inventory(r)+'</div>'+routeTape(r)+'<div class="roadBody"><div class="offerList"><p>'+(r.event?'<b style="color:'+Road40.events[r.event][2]+'">'+Road40.events[r.event][0]+' · </b>'+Road40.events[r.event][3]:'Choisis un titre et son bonus pour ce combat.')+'</p>'+tracks+'<div class="miniActions">'+actions+'</div><small id="deckStatus">'+(Deck.linked(r)?Deck.linked(r)+' duo(s) actif(s)   /   ':'')+'Partie sauvegardée   ·   Rouge pour revenir</small></div><div class="wanted">'+poster(ix,(Fight.hard(r)?'Élite · ':'')+zones[ix])+'<p><b>'+sig[0]+'  /  </b>'+sig[2]+'</p></div></div></div>')
+}
+let fileTarget=''
+function file(where){fileTarget=where;$('import').click()}
+function fileDone(song){
+ if(song)duelSong=selected
+ if(fileTarget==='road')roads(song?.id||'')
+ else setup(choiceKind,undefined,false)
+ if(song)toast('Titre disponible pour cette session')
+}
+function play(s,boon=''){
+ const r=route3
+ mode='arena';run=null;r.active=boon
+ lastPanel=()=>permanent(r)?roads():setup(choiceKind,undefined,false)
+ return launch(s)
+}
+function leave(){
+ Music.silence?.(false);Music.stop();session=null
+ if(permanent(route3))return roads()
+ return setup(choiceKind,undefined,false)
+}
+function pack(back){
+ Road40.pack(route3,roadAPI(),back||roads)
+}
+function reward(){
+ const r=route3
+ screen('arenaLoot',()=>hub(),reward)
+ const offers=Fight.loot(r).map((k,i)=>{
+  const [h,desc,shape,c]=Fight.relics[k]
+  return btn('<small>0'+(i+1)+'  /  '+(k==='battery'?'Soin immédiat':Career.pedals.includes(k)?'Pédale':'Équipement')+'</small><div class="pedal"><i></i>'+icon(shape)+'<div></div></div><h3>'+h+'</h3><p>'+desc+'</p>',()=>{if(Fight.equip(r,k)){r.phase='draft';draft()}},'relic','style="--gem:'+c+'"')
+ }).join('')
+ checkpoint()
+ const left=2-(r.redraws||0)
+ const redraw=left?btn(icon('next')+' Relancer le tirage · '+left+'/2',()=>{if(Fight.redraw(r))reward()},'btn reroll33'):''
+ shell('<div class="spread">'+title('Concert '+pad(r.at)+'   /   Récompense 1 sur 2','Choisis un objet')+inventory(r)+'</div><div class="relics">'+offers+'</div><div class="spread"><p>Objet pour la partie. La carte suivante débloque un look permanent.</p>'+redraw+'</div>')
+}
+
+function hand(at=0){
+ const r=Deck.init(route3)
+ screen('arenaHand',()=>roads(),()=>hand(at))
+ checkpoint()
+ Deck.rack(r,()=>roads(),hand,at)
+}
+function draft(){
+ const r=Deck.init(route3)
+ if(!Deck.draw(r).length){r.phase='roads';return roads()}
+ screen('arenaDraft',()=>hub(),draft)
+ checkpoint()
+ Deck.draftUI(r,id=>{
+  const result=Deck.take(r,id);if(!result)return
+  checkpoint()
+  if(!result.active)hand(r.cards.length-1)
+  else roads()
+  const note=$('deckStatus')
+  if(note)note.textContent=(result.fresh?'Ajouté à la loge · ':'')+'Pouvoir activé · '+r.hand.length+'/4 cartes'+(Deck.linked(r)?' · Duo actif':'')
+  if(!result.active&&$('handNote'))$('handNote').textContent='En réserve. Retire un pouvoir actif avec le vert pour faire de la place.'
+ })
+}
+function bind(g){
+ const r=route3,look=mode==='arena'?Deck.outfit(r):Career.data.look
+ const overlay=$('battle')
+ g.look=look;g.duos=mode==='arena'?Deck.linked(r):0
+ overlay.className=''
+ overlay.innerHTML=''
+ overlay.style.setProperty('--riff-beat',Math.round(60000/(g.song.bpm*g.rate))+'ms')
+ if(mode!=='arena'){
+  if(mode==='season'||mode==='overdrive'||mode==='arcade'||mode==='tour'||mode==='survival')overlay.innerHTML='<div class="artistIcon live33" style="--ink:'+Avatar.colors[look.paint]+'">'+Career.aura(look)+Shop.display(look,true)+'<b class="stageAlias">'+safe(Career.musician().name)+'</b></div>'
+  Music.pedals?.(mode==='tutorial'?[]:[Career.pedals[look.pedal]].filter(Boolean))
+  return
+ }
+ Music.pedals?.(r.items.filter(k=>Career.pedals.includes(k)))
+ const b=g.fight=Fight.begin(r,g.notes,r.active)
+ if(r.items.includes('flex'))g.window+=.02*g.rate
+ const m=Foes.list[b.boss],c=Avatar.colors[look.paint]
+ overlay.style.setProperty('--boss',m.color)
+ overlay.dataset.boss=b.boss
+ function fighter(mine,ink,art,name){
+  const id=mine?'me':'foe'
+  return '<div class="fighter '+id+'" style="--ink:'+ink+'"><div class="badgeLife"><div class="spread"><strong>'+name+'</strong><b id="'+id+'HP"></b></div><div class="life"><i id="'+id+'Life"></i></div></div><div class="headShot" id="'+id+'Portrait">'+art+'</div><strong id="'+id+'Damage" class="number"></strong><div class="counter"><b id="'+id+'Alert"></b><span id="'+id+'Tip"></span><div class="life"><i id="'+id+'Wave"></i></div></div></div>'
+ }
+ overlay.innerHTML=fighter(true,c,Career.aura(look)+Shop.display(look,true),safe(Career.musician().name))+fighter(false,m.color,Foes.art(b.boss),m.short||m.name)
+ tick(g)
+}
+function animate(id,k,duration){
+ const e=$(id)
+ if(!e)return
+ e.getAnimations().forEach(a=>a.cancel())
+ e.animate(k,{duration,fill:'forwards',easing:'ease-out'})
+}
+function reaction(kind,strength,message){
+ const friendly=kind==='miss'||kind==='block',target=friendly?'me':'foe'
+ const id=target+'Damage',e=$(id)
+ Stage.attack?.(kind,strength)
+ if(!e)return
+ const isKO=kind==='ko',large=['burst','block','ko'].includes(kind)||message.startsWith('Phase')
+ e.textContent=message;e.style.color=kind==='block'?'#a4ff94':kind==='miss'?'#ff6a61':kind==='hit'?'white':'#ffe282'
+ animate(id,[{opacity:1,transform:'scale(.6)'},{opacity:1,transform:'translateY(-1vh) scale('+(large?1.26:1)+')',offset:.25},{opacity:isKO?1:0,transform:'translateY(-4vh) scale(1)'}],large?840:365)
+ animate(target+'Portrait',[{filter:'brightness(2.4)',transform:'rotate('+(friendly?-5:6)+'deg) scale(1.08)'},{filter:isKO?'grayscale(1) brightness(.45)':'none',transform:isKO?'rotate(12deg) scale(.8)':'none'}],large?560:150)
+ if(isKO){
+  const b=session?.fight
+  if(b)animate('foePortrait',Foes.finisher(b.boss),960)
+  shout((b?.finishName||'K.O.')+'  /  K.O.')
+ }else if(kind==='burst')shout('Décharge !')
+}
+function scene(g){
+ const b=g.fight
+ if(!b)return null
+ const look=g.look
+ return {boss:b.boss,hp:b.hp/b.maxHP,enemy:b.enemy/b.max,charge:b.charge/b.capacity,phase:b.phase,color:Foes.list[b.boss].color,trail:look.trail,power:Math.min(1,.12*b.r.items.length+Math.min(g.combo/32,.55))}
+}
+function tick(g){
+ const b=g.fight
+ if(!b)return
+ Fight.pulse(b,g)
+ const w=b.waves[b.wave],r=b.r
+ const el=$('foePortrait'),state=b.ko?'ko':b.effect||('phase'+b.phase)
+ if(el.dataset.phase!==state)el.dataset.phase=state
+ function meter(id,pct){$(id).style.transform='scaleX('+clamp(pct,0,1)+')'}
+ textAt('meHP',Math.ceil(b.hp)+' PV');textAt('foeHP',Math.ceil(b.enemy*10)+' PV')
+ meter('meLife',b.hp/b.maxHP);meter('foeLife',b.enemy/b.max)
+ meter('meWave',b.charge/b.capacity)
+ textAt('meAlert',b.ko?'Rappel':b.charge>=b.capacity?'Décharge prête':'Énergie   '+Math.floor(b.charge/b.capacity*100)+' %')
+ textAt('meTip',b.ko?(b.encoreBest>=12?'Bonus +5 000':'Série '+b.encore+' / 12'):b.shield?'Bouclier ×'+b.shield:b.charge>=b.capacity?'Vise un accent':r.hand?.length?b.bursts+' déch. · '+r.hand.length+' cartes':b.bursts+' décharge'+(b.bursts>1?'s':''))
+ textAt('foeAlert',b.ko?'K.O.':w?Fight.signatures[w.type][1]+'  '+w.value+' / '+w.need:'Fin de phrase')
+ const cue=b.burn?'Feu ×'+b.burn:b.shards?'Armure ×'+b.shards:b.silent?'Son coupé':b.effect?Fight.signatures[b.boss][0]:'Riposte'
+ textAt('foeTip',b.ko?'12 de suite · +5 000':w?(w.value>=w.need?'Parade prête':cue+' · '+(w.stop-g.idx)+' notes'):'')
+ $('foeAlert').style.color=w&&w.value>=w.need?'#a5ff77':''
+ meter('foeWave',b.ko||!w?0:(g.idx-w.start)/(w.stop-w.start))
+ hud.classList.toggle('danger',b.hp<=22&&!b.ko)
+ textAt('mission',formats[r.kind][0]+'  /  '+pad(r.at+1)+' · '+(b.ko?'K.O.':b.effect?Fight.signatures[b.boss][0]:(b.danger?'Élite · ':'')+'Phase '+b.phase))
+}
+function judge(g,n,kind,perfect){if(g.fight)Fight.judge(g.fight,g,n,kind,perfect,reaction)}
+function tail(g,success){if(g.fight)Fight.hold(g.fight,success,reaction)}
+function recapFight(g){
+ const b=g.fight
+ if(!b)return ''
+ const w=b.waves[b.wave]
+ return '<div class="pauseRule">'+Foes.list[b.boss].name+' · '+Math.ceil(b.enemy*10)+' PV restants<br>'+(b.ko?'K.O. · Profite du rappel !':w?Fight.signatures[w.type][2]:'')+'</div>'
+}
+function result(g){
+ const r=route3,b=g.fight
+ Music.silence?.(false)
+ const won=b.ko&&b.hp>0,stage=r.at+1
+ const end=stage===Fight.total(r.kind),long=permanent(r)
+ const keyBest=r.kind==='day'?dayKey(r.date,r.config):['arena',r.kind,r.config.diff,r.config.role,+r.config.strum,...(long?[]:[b.boss,g.song.id])].join('.')
+ const old=Career.data.records[keyBest]||0
+ r.hp=Math.min(Fight.maxHP(r),b.hp+(won&&r.kind==='saga'?10:0))
+ r.revived=b.revived;r.total+=g.score;r.played.push(g.song.id)
+ r.log.push({title:g.song.title,rank:grade(g,true),score:g.score})
+ const first=won&&r.kind==='day'&&Career.data.lastDaily!==r.date
+ if(first)Career.data.lastDaily=r.date
+ if(won)Career.data.records[keyBest]=Math.max(old,r.total)
+ const award=Career.earn(g,won,{boss:b.boss,kind:r.kind,stage,first,crown:won&&end&&long})
+ const gold=long&&won&&!end?Road40.payout(r,b,g):0
+ if(long){
+  if(!won||end){saved=null;save(key,null)}
+  else{r.at++;r.phase='loot';Fight.loot(r);checkpoint()}
+ }
+ if(cfg.crowd)Music.crowd(won?'cheer':'boo',.54*cfg.crowd/100)
+ const heading=!won?'Défaite':end&&long?'Légende !':'K.O. !'
+ const detail=r.hand?.length?' Cartes +'+Math.round(b.cardDamage*10)+' dégâts, +'+Math.round(b.cardHeals)+' PV':''
+ const reason=won?long&&!end?'+'+gold+' jetons · '+Math.ceil(r.hp)+' PV pour la suite.':long?'Tous les boss sont tombés.':first?'Défi réussi · Bonus du jour obtenu':'Combat gagné':b.hp<=0?'Tu as perdu tous tes PV.':'Il restait '+Math.ceil(b.enemy*10)+' PV au boss à la fin du titre.'
+ const view=()=>{
+  screen('arenaResult',()=>won&&long&&!end?reward():hub(),view)
+  const go=won&&long&&!end?btn('Choisir un objet',reward,'cta'):btn(long?'Nouvelle partie':'Rejouer',()=>{if(long)return setup(r.kind);return begin()},'cta')
+  const list=r.log.map((a,i)=>'<div title="'+safe(a.title)+'"><i style="height:'+Math.max(4,a.rank)+'%"></i><span>'+pad(i+1)+'</span></div>').join('')
+  const right=won?'<div class="winner">'+Career.hero(g.look)+'</div>':'<div class="enemyBill">'+poster(b.boss,'Rival   /   '+zones[b.boss])+'</div>'
+  const stats=[['Performance',grade(g,true)+'/100'],['Parades',b.blocks],['Décharges',b.bursts],['Série max.',g.best]]
+  const headingUI=title(formats[r.kind][0]+'   /   '+pad(stage)+'   ·   '+safe(g.song.title),heading)
+  shell('<div class="posterHub results3"><div class="gates">'+headingUI+'<p>'+reason+detail+Shop.payout(g)+'</p><div class="points3">'+num(r.total)+' <small>pts · '+(won&&r.total>old?'Record !':'Record '+num(old))+'</small></div><div class="stats">'+stats.map(([k,v])=>'<div class="stat"><small>'+k+'</small><strong>'+v+'</strong></div>').join('')+'</div>'+recap(g,true)+Career.ribbon(award)+(long&&end?'<div class="history">'+list+'</div>':'')+go+'<div class="pair">'+btn('La loge',()=>Locker.open(()=>view()))+btn('Arène',()=>hub())+'</div></div>'+right+'</div>')
+ }
+ view()
+}
+function arrive(){
+ if(window.overdriveStart)return window.overdriveStart()
+ home(2)
+}
+return {arrive,hand,draft,state,hub,setup,roads,restore,leave,result,bind,judge,tail,scene,tick,hint,recapFight,fileDone,reward,pack,play,resume}
+})()

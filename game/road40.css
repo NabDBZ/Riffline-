@@ -1,0 +1,71 @@
+/* Riffline • tickets, enamel pins, circuit trails */
+.coin40{color:#ffe375;background:#241a12;padding:.32em .75em;transform:skewX(-8deg);border:1px solid #fccc667c;white-space:nowrap}
+.coin40:before{content:'';display:inline-block;vertical-align:middle;margin-right:.6em;width:.68em;height:.68em;border:2px solid #ffe375;border-radius:50%;background:radial-gradient(circle,#ffe375 32%,transparent 39%)}
+.beast .slab{white-space:nowrap}
+.beast .slab strong{font-size:min(3.15vw,5.3vh)}
+.wanted .beast .slab strong{font-size:min(2.15vw,3.42vh)}
+.wanted .beast .slab{padding:.58em 1em}
+.wanted p{font-size:.97em}
+.arena .miniActions{gap:.44em}
+.arena .miniActions .btn{padding-inline:.4em;white-space:nowrap}
+.arena .miniActions .btn:first-child{flex:1.25}
+.roadWrap:has(.paths40){--ink:#ffbd65;gap:1.8vh}
+.paths40{isolation:isolate;display:grid;grid-template-rows:repeat(3,1fr);gap:1.55vh;position:relative;padding:0 6% 0 17%;height:44vh;align-self:center}
+#branch40{position:absolute;width:107%;height:100%;inset:0;pointer-events:none;z-index:-1}
+#branch40 path{stroke:#96807f;stroke-width:2}
+#branch40[data-sel="0"] path:first-child,#branch40[data-sel="1"] path:nth-child(2),#branch40[data-sel="2"] path:last-child{stroke:#fff6d2;stroke-width:4;stroke-dasharray:9 5;animation:tour40 .55s linear infinite}
+@keyframes tour40{to{stroke-dashoffset:-14}}
+.pin40{position:absolute;left:0;top:50%;transform:translateY(-50%) rotate(-9deg);width:13%;aspect-ratio:1;box-shadow:0 0 0 .3em #312423;border:.16em solid #a7fc98;border-radius:50%;background:#140c18}
+.pin40:after{content:'✓';position:absolute;right:-10%;bottom:-7%;display:grid;place-items:center;background:#a7fc98;color:#13131c;width:1.51em;aspect-ratio:1;border-radius:50%;font-weight:900}
+.path40,.stock40{position:relative;isolation:isolate;border:1px solid color-mix(in srgb,var(--tone) 44%,#171019);background:linear-gradient(115deg,color-mix(in srgb,var(--tone) 17%,#211420),#141119 75%);box-shadow:0 .28em #090712}
+.path40{display:flex;align-items:center;padding:1.2vh 1.55em;gap:1.3em;transform:skew(-5deg);transition:transform .15s,background .15s}
+.path40>div{min-width:0;flex:1;transform:skew(5deg)}
+.path40 h3,.stock40 h3,.arrival40 h3{color:var(--tone);font-size:1.9em;font-style:italic}
+.path40 p{font-size:.95em;line-height:1.32;padding-top:.43em;color:#e0d8d9}
+.path40 .spread small{color:var(--tone);letter-spacing:.04em;font-size:.74em}
+.path40.on{border-color:var(--tone);background:var(--tone);transform:skew(-5deg) translateX(.44em);box-shadow:-.37em 0 #fff1c8,0 0 2.4em color-mix(in srgb,var(--tone) 25%,transparent)}
+.path40.on h3,.path40.on .spread small,.path40.on p{color:#160d1c}
+.gem40,.node40{background:#180f1e;color:var(--tone);display:grid;place-items:center;border:1px solid var(--tone);width:2.25em;aspect-ratio:1;flex-shrink:0;box-shadow:.18em .18em 0 color-mix(in srgb,var(--tone) 60%,#100812)}
+.node40{font-size:1.7em;transform:rotate(45deg);margin-right:.45em}
+.node40 svg{transform:rotate(-45deg);stroke-width:2.4}
+.history40{display:flex;align-items:center;gap:1.2em;height:2.9em;font-family:var(--heading);font-weight:800;text-transform:uppercase;letter-spacing:.04em}
+.history40 b{margin-left:auto;color:#fbe7ac;font-size:.9em;letter-spacing:.12em}
+.history40 .node40{font-size:.72em}
+.arrival40{padding:4vh 4vw;display:grid;grid-template-columns:35% 60%;gap:5%;align-items:center;min-height:34vh;background:repeating-linear-gradient(60deg,#0001 0 8px,transparent 8px 16px),linear-gradient(100deg,color-mix(in srgb,var(--tone) 32%,#150e1a),#100e18 55%);border-block:1px solid var(--tone)}
+.arrival40 .large40{height:100%;display:grid;place-items:center;animation:rise .45s ease-out}
+.large40 .node40,.large40 .gem40{font-size:min(5.8vw,8vh);margin:0}
+.arrival40 h3{font-size:3.1em;margin:.3em 0}
+.arrival40 p,.stock40 p{color:var(--paper);font-size:1.07em;text-wrap:pretty}
+.arrival40 .synergy40{margin-top:2.4vh}
+.store40,.trio40{display:grid;gap:1.3em;grid-template-columns:repeat(3,minmax(0,1fr))}
+.store40{height:39vh}
+.stock40{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:1em 2em;gap:1.8vh}
+.stock40 .gem40{font-size:2.3em;transform:rotate(-7deg);margin:.5vh 0 1vh}
+.stock40.on{border-color:var(--tone);box-shadow:0 .42em var(--tone),0 0 2.8em color-mix(in srgb,var(--tone) 15%,transparent);transform:translateY(-.32em)}
+.stock40.on .gem40{transform:rotate(6deg);transition:transform .16s}
+.stock40 small{color:#ffe97c;font-size:.94em;letter-spacing:.1em}
+.stock40.sold{filter:grayscale(1);opacity:.62}
+.stock40.sold.on{opacity:1}
+.forge40{display:grid;grid-template-columns:43% 55%;gap:2%;min-height:29vh}
+.forge40 .stack{justify-content:center}
+.forge40 .choice{min-height:3.1em}
+.forge40 .choice .value{font-size:1.21em}
+.forge40 .stock40 .gem40{font-size:1.7em}
+.forge40 .stack p{font-size:.94em}
+.tiles40{display:flex;gap:.4em;flex-wrap:wrap}
+.item40{padding:.21em;border:1px solid transparent}
+.item40 .gem40{font-size:.87em}
+.item40.here{border-color:#fff5dc}
+.item40.on{background:#fff5dc;transform:scale(1.16)}
+.synergy40{display:flex;gap:.9em;flex-wrap:wrap}
+.synergy40 span{background:#130e16ce;padding:.65em .78em;border-left:.2em solid #b382eb;font-size:.9em}
+.synergy40 span b{color:#dfa8ff}
+#foePortrait[data-phase="phase2"]:before{border-style:dashed}
+#foePortrait[data-phase="phase3"]:before{border-style:double;border-width:.58em}
+#foePortrait[data-phase="ko"]:before{opacity:.33;box-shadow:none}
+#foePortrait:is([data-phase="quake"],[data-phase="echo"],[data-phase="mirror"],[data-phase="crystal"],[data-phase="sun"],[data-phase="matrix"],[data-phase="silence"]):after{
+ content:'';position:absolute;inset:.1em;border:.24em double var(--ink);border-radius:50%;animation:charge40 var(--riff-beat,.6s) ease-in-out infinite;z-index:-1
+}
+@keyframes charge40{from{transform:scale(.72);opacity:1}to{transform:scale(1.08);opacity:0}}
+@media(prefers-reduced-motion:reduce){#branch40 path,#foePortrait[data-phase]:after{animation:none!important}}
+@media(max-height:675px){.paths40{height:41vh}.path40 h3{font-size:1.6em}.stock40{gap:1vh}.path40 p{font-size:.88em}}

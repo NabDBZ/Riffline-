@@ -1,0 +1,11 @@
+const {spawnSync}=require('node:child_process')
+const path=require('node:path')
+const assert=require('node:assert/strict')
+const fs=require('node:fs')
+const exe=path.resolve('dist','win-unpacked','Riffline.exe')
+const installer=path.resolve('dist','Riffline-Windows-x64.exe')
+assert(fs.statSync(installer).size>50*1024*1024)
+assert(fs.statSync(exe).size>50*1024*1024)
+const r=spawnSync(exe,['--riffline-smoke'],{stdio:'inherit',timeout:120000})
+if(r.error)throw r.error
+assert.equal(r.status,0,'Le moteur Windows a échoué au test hors ligne')

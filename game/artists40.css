@@ -1,0 +1,91 @@
+/* Riffline · Artists and their instrument. All illustrations stay outside the fret lane. */
+.couture .closetEnd{gap:.5em}
+.couture .closetEnd .btn{font-size:min(1.03vw,1.71vh);padding:.84em .24em}
+.couture .closetEnd .entry40{background:#7cf3e5;color:#160e1e}
+.couture .closetEnd :is(.entry33,.entry40).on{color:var(--hot);background:#291d23}
+.spec33 .rank40{display:block;margin-bottom:.6em;color:var(--metal);font:inherit}
+.spec33 .rank40-1{color:#dcefff}
+.spec33 .rank40-2{color:#ffd967}
+.spec33 .rank40-3{color:#77fffa}
+.talent40{--hot:var(--tint);display:grid;grid-template-columns:47% 48%;gap:5%;align-items:center;height:100%;min-height:0}
+.talent40 .studio40{min-width:0;gap:.77vh}
+.studio40 .title small{font-size:min(.92vw,1.46vh);margin-bottom:.28em;color:var(--hot)}
+.studio40 .title h2{font-size:min(5.8vw,8.6vh);line-height:.98}
+.studio40 .choice{min-height:5.55vh;padding:.46em 1em;width:100%;justify-content:space-between}
+.studio40 .choice .value{font-size:min(1.82vw,2.86vh);white-space:nowrap}
+.studio40 .choice:first-of-type small{color:var(--hot)}
+.power40{display:flex;flex-direction:column;justify-content:center;min-height:8.3vh;padding:.4em 1em;border-left:4px solid var(--hot);background:linear-gradient(90deg,color-mix(in srgb,var(--hot) 16%,#130f1c),#19131b99);margin:.47vh 0}
+.power40 small{color:var(--hot);font-size:min(.87vw,1.46vh);letter-spacing:.12em;margin-bottom:.25em}
+.power40 p,#talentTip{font-size:min(1.24vw,1.96vh);line-height:1.28;text-wrap:pretty}
+.power40 p{font-weight:650}
+#talentTip{display:flex;align-items:center;height:5.2vh;color:#f5ebdc}
+#talentTip.limit40{color:#ffd887}
+.studio40 .cta{padding-block:.58em;font-size:min(1.83vw,2.88vh);min-height:5.38vh;margin:.1em .3em;overflow:hidden;white-space:nowrap}
+.studio40 .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.72em}
+.studio40 .pair .btn{padding:.71em .33em}
+.card40{height:72vh;isolation:isolate;position:relative;overflow:hidden;background:radial-gradient(ellipse at 52% 44%,color-mix(in srgb,var(--tint) 58%,#161021),#1a1120 72%);clip-path:polygon(0 5%,6% 0,100% 0,100% 94%,94% 100%,0 100%);border-bottom:4px solid var(--tint)}
+.card40:before,.card40:after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none}
+.card40:before{background:repeating-linear-gradient(110deg,transparent 0 5%,#fff2 5% 5.3%,transparent 5.5% 8%);mask-image:linear-gradient(0deg,#000,transparent 50%,#000)}
+.card40:after{background:url(grain.svg),linear-gradient(0deg,#100b15 0 10%,transparent 33%);opacity:.94}
+.burst40{position:absolute;top:41%;left:50%;z-index:-2;width:min(32vw,52vh);aspect-ratio:1;transform:translate(-50%,-50%) rotate(-17deg);border-radius:50%;background:repeating-conic-gradient(var(--tint) 0deg 5deg,transparent 5deg 8deg);border:.3em solid var(--tint);opacity:.57}
+.burst40:after{content:"";position:absolute;inset:9%;border-radius:50%;background:color-mix(in srgb,var(--tint) 63%,#211632);box-shadow:0 0 0 .76em #120e18,0 0 0 .95em var(--tint)}
+.awaken40 .burst40{opacity:1;box-shadow:0 0 7em color-mix(in srgb,var(--tint) 72%,transparent)}
+.card40 .heroFig{inset:2.5% 0 14%;animation:none;filter:drop-shadow(.6vh .67vh 0 #100911) drop-shadow(-.19vh -.16vh 0 #ffe4afbb)}
+.myth40{position:absolute;left:0;bottom:17%;display:flex;flex-direction:column;transform:rotate(-6deg);background:#0c0a14;box-shadow:.28em .32em 0 var(--tint);padding:.53em 1em .53em 1.17em;pointer-events:none}
+.myth40 small{color:var(--tint);font-size:min(.76vw,1.27vh)}
+.myth40 b{font:900 italic min(1.8vw,2.85vh)/1.1 var(--heading);text-transform:uppercase}
+.seals40{position:absolute;inset:auto 0 0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.29em;padding:.44em 4% .67em}
+.seals40 button{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:.4em;color:var(--tone);background:#100e19e0;box-shadow:inset 0 2px 0 currentColor;padding:.53em .1em .23em}
+.seals40 button[aria-pressed=true],.seals40 button:hover{background:var(--tone);color:#130e18}
+.seals40 svg{width:min(2vw,3.31vh);height:min(2vw,3.31vh)}
+.seals40 span{font:900 min(1.16vw,1.81vh)/1 var(--heading);text-transform:uppercase}
+body.loge .trophies{grid-template-columns:repeat(6,minmax(0,1fr));gap:1.44vh 1.3vw}
+body.loge .medal{gap:.2em}
+body.loge .medal svg{max-height:11vh}
+body.loge .medal b{font-size:min(1.55vw,2.5vh);white-space:nowrap;line-height:1.08}
+body.loge .medal small{font-size:min(.79vw,1.24vh)}
+body.loge .trophies+.stats{margin:.32em 0}
+.artistWin40{position:absolute;right:.9vw;top:20vh;width:24vw;height:58vh;isolation:isolate;pointer-events:none}
+.artistWin40 .disk{width:83%;top:12%;left:8%}
+.artistWin40 .heroFig{inset:0}
+.artistWin40 strong{position:absolute;right:18%;bottom:6%;background:#110d16;box-shadow:.16em .16em 0 var(--ink);font:900 italic min(3.3vw,5vh)/1 var(--heading);transform:rotate(-8deg);text-transform:uppercase;padding:.15em .42em}
+.mythic40,.petCharge40{display:none}
+.awaken40 .mythic40,:is(.pulse40,.awaken40,.winner,.artistWin40) .petCharge40{display:inline}
+@media(prefers-reduced-motion:no-preference){
+ @keyframes float40{0%,100%{transform:translateY(7px) rotate(-4deg)}48%{transform:translateY(-13px) rotate(4deg)}}
+ @keyframes fan40{50%{transform:rotate(13deg) scaleX(.95)}}
+ @keyframes spread40{50%{transform:rotate(-6deg) scale(.96)}}
+ @keyframes glow40{0%,100%{opacity:.42}44%{opacity:1}}
+ @keyframes wheel40{to{transform:rotate(360deg)}}
+ @keyframes appear40{from{opacity:.1;transform:scale(.7)}65%{opacity:1;transform:scale(1.06)}}
+ .pet40{animation:float40 calc(var(--riff-beat,580ms)*3) ease-in-out infinite}
+ .wingBeat40{animation:fan40 var(--riff-beat,580ms) ease-in-out infinite}
+ .feather40{animation:spread40 calc(var(--riff-beat,580ms)*4) ease-in-out infinite}
+ .neon40,.petCharge40{animation:glow40 var(--riff-beat,580ms) ease-in-out infinite}
+ :is(.pulse40,.awaken40,.winner,.artistWin40) .pet40{animation-duration:var(--riff-beat,580ms)}
+ .awaken40 .feather40{animation-duration:calc(var(--riff-beat,580ms)*1.5)}
+ .awaken40 .mandala40{animation:wheel40 17s linear infinite}
+ .card40.awaken40 .heroFig,.artistWin40 .heroFig{animation:appear40 .46s ease-out}
+ /* Preserve the body and wrist animation while each artist performs a distinct encore. */
+ @keyframes bow40{0%,100%{transform:rotate(0deg)}34%,48%{transform:rotate(12deg) scaleY(.89)}71%{transform:rotate(-4deg)}}
+ @keyframes disco40{0%,100%{transform:rotate(0deg)}24%{transform:translateY(-32px) rotate(-5deg)}44%{transform:scaleY(.94)}68%{transform:rotate(6deg) translateY(-23px)}}
+ @keyframes robot40{0%,100%{transform:translateX(0)}25%{transform:translateX(32px) skewX(5deg)}50%{transform:translateX(-32px) skewX(-4deg)}75%{transform:translateY(-9px)}}
+ @keyframes inferno40{0%,100%{transform:scaleY(1)}20%{transform:scaleY(.91) rotate(4deg)}43%{transform:translateY(-54px) rotate(-6deg)}70%{transform:scaleY(.93)}}
+ @keyframes hover40{0%,100%{transform:translateY(4px) rotate(-1deg)}46%{transform:translateY(-37px) rotate(3deg)}}
+ @keyframes flourish40{0%,100%{transform:rotate(-1deg)}20%{transform:rotate(3deg) scaleY(.95)}65%{transform:rotate(-9deg) translateY(-18px)}}
+ :is(.winner,.artistWin40,.card40.awaken40) .persona40{transform-origin:360px 890px;animation:var(--curtain,flourish40) 2.6s ease-in-out infinite}
+ .pose40-0{--curtain:bow40}
+ .pose40-1{--curtain:disco40}
+ .pose40-2{--curtain:robot40}
+ .pose40-3{--curtain:inferno40}
+ .pose40-4{--curtain:hover40}
+ .pose40-5{--curtain:flourish40}
+ .pose40-2:is(.winner *,.artistWin40 *,.card40.awaken40 *){animation-timing-function:steps(6,end)}
+ #battle[data-fx="0"] :is(.neon40,.mandala40,.pet40,.feather40,.wingBeat40,.petCharge40){animation:none}
+}
+@media(max-height:680px){
+ .talent40 .studio40{gap:.63vh}
+ .studio40 .pair .btn{padding-block:.6em}
+ .studio40 .choice{min-height:5vh}
+ .power40{min-height:7.6vh}
+}

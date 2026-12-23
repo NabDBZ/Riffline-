@@ -1,0 +1,111 @@
+body.market:has(.locker) #art{background:radial-gradient(ellipse at 89% 88%,#63345569,transparent 56%),linear-gradient(114deg,#0b111bf7,#131731ef),url(tour.png) center/cover}
+body.market:has(.locker) .page{animation:none;padding-inline:3.65vw}
+.locker{height:79.6vh;display:grid;grid-template-rows:7.9vh 6.35vh minmax(0,1fr);gap:1.66vh}
+.lockerTop,.lockerTools,.lockerTabs,.lockerTabs button,.lockerTop button,.lockFilters,.lockerBottom,.lockerBottom .scroll41,.lockBar{display:flex;align-items:center}
+.lockerTop{gap:2vw}
+.lockerTop h2,.lockName h3,.lockerEmpty h3{font:950 italic min(5.4vw,8.4vh)/.94 var(--heading);text-transform:uppercase;letter-spacing:-.05em;transform:skewX(-5deg)}
+.lockerTools{margin-left:auto;gap:.68vw}
+.lockerTop button,.lockFilters button,.lockerBottom>button{border:1px solid #ffffff2e;border-radius:.36vw;color:#f2eef8;background:#f1f0ff0b;padding:.68em .97em;font-weight:720;gap:.45em;font-size:min(1.17vw,1.91vh)}
+.lockerTop>button{background:#080d1d8a;border-radius:2em;font-size:min(1.2vw,1.93vh);color:#a4ffeb}
+.lockerTop button svg,.lockFilters button svg{width:1.13em;height:1.13em}
+.lockerTools button:last-child{color:#ffe087;border-color:#ffdc773b}
+.lockerTop button:hover,.lockFilters button:hover,.lockerBottom>button:hover{background:#ffffff20}
+.lockerTabs{gap:.4vw;border-bottom:1px solid #ffffff2b}
+.lockerTabs button{flex:1 0 auto;height:100%;justify-content:center;gap:.46em;color:#b5bacc;font:900 italic min(1.52vw,2.4vh)/1 var(--heading);text-transform:uppercase;transform:skew(-7deg)}
+.lockerTabs svg{width:1.15em;height:1.15em}
+.lockerTabs button span{font:800 .68em var(--mono);opacity:.75}
+.lockerTabs button:hover{background:#ffffff18;color:white}
+.lockerTabs .onTab,.lockerTabs .onTab:hover{background:#80ffe0;color:#091526;box-shadow:0 .16em #2da68f}
+.lockerMain{display:grid;grid-template-columns:1.34fr 1fr;min-height:0;gap:2.2vw}
+.lockerMain>section{display:grid;grid-template-rows:4.75vh 1fr 4.4vh;gap:1.4vh;min-width:0;min-height:0}
+.lockFilters{gap:.48vw}
+.lockFilters b,.lockerBottom>span{font:780 min(.95vw,1.6vh)/1 var(--mono);letter-spacing:.055em;color:#bcc5d8;text-transform:uppercase;margin-right:auto}
+.lockFilters button,.lockerBottom>button{padding:.54em .9em;font-size:min(1.03vw,1.74vh)}
+.lockFilters button svg{transform:rotate(90deg);margin-left:.3em;vertical-align:middle}
+.lockFilters button.pinned{color:#ffe479;border-color:#ffe47988}
+.lockerGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:1.4vh .89vw;min-height:0}
+.lockerCell{isolation:isolate;position:relative;overflow:hidden;background:radial-gradient(ellipse at 48% 31%,color-mix(in srgb,var(--tone) 76%,white),color-mix(in srgb,var(--tone) 54%,#141e38) 64%,#141426);color:#fff;border-radius:.6vw;box-shadow:0 .45vh 1vh #04091457,inset 0 0 0 1px #fff3;text-align:left}
+.lockerCell:before{position:absolute;inset:0;content:"";background:radial-gradient(#03092161 .7px,transparent .84px) 0 0/4px 4px;mask-image:linear-gradient(130deg,#111,transparent 60%,#111)}
+.lockerCell:after{position:absolute;inset:0;pointer-events:none;content:"";background:linear-gradient(124deg,transparent 60%,#fff2 60% 70%,transparent 70% 73%,#fff2 73% 75%,transparent 75%);z-index:-1}
+.lockerCell.fromBase{background:linear-gradient(130deg,#3a536c,#1d2e4d 66%,#171934)}
+.lockerCell.blackInk{background:linear-gradient(133deg,#f9f8ee 0 18%,#a1a1a3 18% 19%,#d6d6db 19% 46%,#898991 46%)}
+.lockerCell.pinned{box-shadow:0 0 0 .16vw #76ffcd}
+.lockerCell.on{outline:.21vw solid #fffceb;box-shadow:0 0 0 .39vw #ffb940,0 0 1.1vw #ffb24167;z-index:1}
+.cellImage{position:absolute;inset:1% 1% 13%;transform-origin:50% 32%;transition:transform .19s}
+.lockerCell.on .cellImage{transform:scale(1.065)}
+.cellImage svg:not(.cut41),.lockBar span>svg{width:100%;height:100%;display:block}
+.cellImage .item42,.lockBar .item42{width:100%;height:100%;inset:0;object-fit:contain}
+.cellImage .cut41,.cellImage .still41{filter:drop-shadow(.12em .32em .19em #04051c61)}
+.worldCell .cellImage{inset:0}
+.worldCell .cellImage canvas{object-fit:cover}
+.emptyGlyph,.blankLook{display:grid;place-items:center;position:absolute;inset:20%;color:#bed6e7b0}
+.blankLook{font:200 min(6vw,9vh)/1 system-ui}
+.cellText{display:grid;gap:.23vh;position:absolute;inset:auto 0 0;padding:2.7vh .7vw .84vh;background:linear-gradient(transparent,#0e1123e8 43%,#0e1220);border-bottom:.48vh solid var(--edge)}
+.cellText b{font:900 italic min(1.27vw,2.06vh)/1.08 var(--heading);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:uppercase}
+.cellText small{font:700 min(.74vw,1.22vh)/1.2 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--edge)}
+.lockStar,.wornLabel,.lockBadge,.lock360{position:absolute;top:.79vh;border-radius:.32vw;z-index:1;color:white;background:#0e1325de}
+.lockStar{right:.43vw;border-radius:50%;display:grid;place-items:center;width:1.5em;height:1.5em;font:700 min(1.56vw,2.52vh)/1 system-ui;cursor:pointer}
+.lockStar:hover,.lockStar.marked{color:#ffd565}
+.wornLabel,.lockBadge,.lock360{padding:.49em .6em;font:900 italic min(.92vw,1.47vh)/1 var(--heading);color:#8dffdc;text-transform:uppercase;left:.45vw}
+.lockerBottom{justify-content:space-between}
+.lockerBottom>button{color:#ffdf7e}
+.lockerBottom .scroll41{margin-left:auto;gap:.48vw}
+.lockerStage{min-height:0;display:grid;grid-template-rows:1fr 8.5vh;gap:1.15vh;min-width:0}
+.lockScreen{position:relative;min-height:0;border:1px solid #fff3;border-radius:.8vw;overflow:hidden;isolation:isolate;background:radial-gradient(ellipse at 48% 40%,color-mix(in srgb,var(--tone) 54%,#273748),#181832 78%)}
+.lockScreen:before,.lockScreen:after{position:absolute;content:"";inset:0;z-index:-1;pointer-events:none}
+.lockScreen:before{background:repeating-conic-gradient(from 14deg at 49% 48%,#fffbf11e 0deg 4deg,transparent 4deg 18deg);mask-image:radial-gradient(circle,#fff,transparent 84%)}
+.lockScreen:after{background:linear-gradient(0deg,#060912c9,transparent 31%),linear-gradient(120deg,transparent 63%,#fff1 63% 64%,transparent 64% 69%,#fff1 69% 76%,transparent 76%)}
+.stageInk .lockScreen{background:radial-gradient(#1917215e .6px,transparent 1px) 0 0/4px 4px,radial-gradient(ellipse at 48% 33%,#bab9c3,#282531 76%)}
+.lockScreen .preview41{inset:1% 0 7%}
+.lockScreen .model41{pointer-events:auto;touch-action:none;cursor:grab}
+.lockScreen .preview41>svg{width:100%;height:100%}
+.stageSet .preview41{inset:0}
+.stageSet .preview41 canvas{object-fit:cover}
+.lockPlate{position:absolute;left:15%;right:15%;bottom:10%;height:10%;border-radius:50%;border:1px solid #ffffff35;box-shadow:0 0 2vh color-mix(in srgb,var(--tone) 50%,transparent);background:#06091564}
+.lockName{position:absolute;left:1.35vw;bottom:1.5vh;pointer-events:none;text-shadow:0 .1em .3em #0b101b}
+.lockName small{color:#e4edf9;letter-spacing:.1em;font:750 min(1vw,1.61vh)/1.2 var(--mono);text-transform:uppercase}
+.lockName h3{font-size:min(2.85vw,4.64vh);color:#fff9ec;letter-spacing:-.03em}
+.lockBadge,.lock360{top:1.34vh;left:1vw;font-size:min(1.13vw,1.9vh)}
+.lock360{right:1vw;left:auto;color:white}
+.lockBar{gap:.5vw}
+.lockBar button{position:relative;flex:1;overflow:hidden;background:#ffffff0c;border-radius:.41vw;border:1px solid #fff3;height:100%}
+.lockBar button>span{position:absolute;inset:1%;display:grid;place-items:center}
+.lockBar button.chosen,.lockBar button:hover{background:#71f1d91c;border-color:#80ffe1}
+.lockBar button.lockApply{margin-left:.43vw;flex:2.55;background:#ffdb54;color:#14152b;font:900 italic min(1.82vw,2.99vh)/.95 var(--heading);text-transform:uppercase;padding-inline:.2vw}
+.lockBar button.lockApply:hover{background:#ffef9e}
+.lockerEmpty{margin:auto;text-align:center}
+.lockerEmpty h3{font-size:min(3.3vw,5vh)}
+.lockerEmpty p{margin:1em}
+.lockerEmpty button{width:100%}
+.market .lockPanel{gap:1vh;width:min(50vw,81vh)}
+.market .lockPanel h2{font-size:min(4.1vw,6.5vh)}
+.market .lockPanel .btn,.market .lockPanel .cta{min-height:5.4vh;padding:.68em}
+@media(prefers-reduced-motion:reduce){.cellImage{transition:none}}
+.lockBar button.lockApply{text-align:center}
+.lockerCell .cellText b{font-size:min(1.21vw,1.96vh)}
+.lockerCell .cellText b.long421{font-size:min(1.02vw,1.68vh)}
+.lockerCell .cellText small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lockerTabs button{padding-inline:.1vw}
+.lockPanel .btn,.lockPanel .cta{justify-content:center}
+.lockerTop>button{max-width:24vw;white-space:nowrap;overflow:hidden}
+.lockerTop>button svg{flex-shrink:0}
+.lockerTabs button:focus-visible,.lockerTop button:focus-visible,.lockBar button:focus-visible{outline:2px solid white}
+.lockerMain>section .scroll41>div button.here41{background:var(--market)}
+.lockerBottom>span{color:#aebbd1}
+.locker:has(.lockerEmpty) .lockBar .lockApply{font-size:min(1.51vw,2.45vh)}
+.lookExtras{display:flex;position:absolute;right:4%;bottom:24%;gap:.12em;flex-direction:column}
+.lookExtras i{position:relative;background:#090b1a9c;border-radius:.2em;width:2.94vh;height:2.94vh}
+.lookExtras .item42{inset:0;width:100%;height:100%}
+.lockName h3{max-width:34vw;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.market:has(.locker) #toast{bottom:auto;top:2.1vh;left:50%;right:auto;transform:translateX(-50%);max-width:42vw}
+.locker.pieces .lockerTools button.marked{color:#101423;background:#84ffe2}
+.locker.pieces .cellImage{inset:5% 2% 17%}
+.locker.pieces .cellImage svg *{animation:none!important}
+.locker.pieces .lockBar p{width:57%;color:#e6e7f2;font-size:min(1.12vw,1.81vh)}
+.pieceInstrument{position:absolute;inset:0 -7%;transform:rotate(-34deg)}
+.effectPedal,.effectTrail{display:grid;place-items:center;position:absolute;inset:13% 20% 6%;color:var(--paint)}
+.effectTrail svg{width:85%;filter:drop-shadow(0 0 .48em currentColor)}
+.effectPedal{border-radius:.5em;background:linear-gradient(#101525 28%,var(--paint) 29%,var(--paint) 93%,#111a32 94%);box-shadow:0 .15em .7em #0009;font:900 min(1.15vw,1.8vh)/1 var(--heading);grid-template-rows:28% 1fr;transform:rotate(-10deg)}
+.effectPedal i{aspect-ratio:1;width:40%;border-radius:50%;background:linear-gradient(55deg,#7f8799,#fff,#62657a);border:.16em solid #111822}
+.cellImage .static421{position:absolute;inset:0}
+.cellImage .static421 .detail41{display:none}
