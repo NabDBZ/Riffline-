@@ -18,6 +18,13 @@ const glyphs=[
 ]
 const mark=i=>'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.8"><path d="'+glyphs[i]+'"/></svg>'
 const pageSize=8
+const t=(fr,en)=>Lang.english()?en:fr
+const wins=n=>n+' '+(n===1?t('victoire','win'):t('victoires','wins'))
+const levels52=[1,3,5,8,12]
+const forms52=()=>Array.from({length:9},(_,i)=>shop.get('c'+(227+i)))
+const roomTitle=()=>t('Loge 3D','Backstage')
+const pogoTitle=()=>t('Styles de Pogo','Pogo styles')+' · '+Math.min(9,Legends52.mastery('c42'))+'/9'
+let fromRoom=false
 let parent,fromShop=false,tab=0,onlyStars=false,sorted=false,first=0,index=0,all=[],row=[],draft,initial,restorePanel,styleCache={}
 const base=()=>({key:'default',blank:true,name:labels[tab],color:'#426477'})
 const changed=(a,b)=>a.skin!==b.skin||a.gilt!==b.gilt||Object.keys({...Rack.base,...Rack.standard}).some(k=>a.gear[k]!==b.gear[k])
@@ -25,7 +32,7 @@ const dirty=()=>changed(initial,draft)
 const artist=()=>safe(Career.musician().name)
 const current=()=>row[index]
 // One-shot launch preview. It does not grant a skin or change the active outfit.
-let previewBase=false
+let previewBase=false,reviewing=null,grouped=Encore.group([])
 function pogo(){
  const v=shop.get('c42')
  if(!shop.owns(v)){
@@ -36,11 +43,12 @@ function pogo(){
   Shop.mounted()
   return
  }
- parent=()=>home(5);fromShop=onlyStars=sorted=false
+ parent=()=>home(5);fromRoom=fromShop=onlyStars=sorted=false
  initial=shop.snapshot();draft=shop.snapshot();styleCache={}
  previewBase=true;section(0,'c42')
 }
 function open(back=()=>home(5),shopOrigin=false){
+ fromRoom=page==='face52Home'&&!shopOrigin
  previewBase=false;parent=back;fromShop=shopOrigin
  onlyStars=sorted=false
  reset(0)
@@ -61,7 +69,11 @@ function section(t,preferred){
  row=list(tab)
  if(tab!==6){
   if(onlyStars)row=row.filter(v=>shop.favorite(v.key))
-  if(sorted)row.sort((a,b)=>a.name.localeCompare(b.name,'fr'))
+  if(tab===0){
+   grouped=Encore.group(row,[preferred,draft.skin])
+   row=grouped.row
+  }
+  if(sorted)row.sort((a,b)=>shop.identity(a).name.localeCompare(shop.identity(b).name,'fr'))
   if(tab<5&&!onlyStars)row.unshift(base())
  }
  let i=preferred?row.findIndex(v=>v.key===preferred):-1
@@ -106,8 +118,10 @@ function tile(v){
  const fav=!saved&&!v.blank?'<span class="lockStar '+(shop.favorite(v.key)?'marked':'')+'" data-pin="'+v.key+'" title="Favori · F">'+(shop.favorite(v.key)?'★':'☆')+'</span>':''
  const label=saved?(suit?piece?.name||artist():'Enregistrer ici'):v.blank?'Origine':v.part||v.scene?v.kind:shop.tag(v)
  const extras=suit?'<span class="lookExtras">'+Stock.fields.map(k=>Stock.find(k,suit.gear[k])).filter(Boolean).map(v=>'<i>'+shop.sprite(v)+'</i>').join('')+'</span>':''
- const small=saved?suit?'Look 0'+(v.n+1):'Libre · 0'+(v.n+1):label
- return btn('<div class="cellImage">'+deco+'</div>'+extras+fav+(flag?'<span class="wornLabel">✓ '+flag+'</span>':'')+'<div class="cellText"><small>'+small+'</small><b class="'+((saved?label:v.name).length>15?'long421':'')+'">'+(saved?label:v.name)+'</b></div>',choose,'lockerCell'+(piece?.ink?' blackInk':'')+(v.scene?' worldCell':'')+(v.blank||saved&&!suit?' fromBase':'')+(chosen?' pinned':''),'style="--tone:'+color+';--edge:'+(piece?shop.accent(piece):accents[tab])+'"')
+ const styles=options(v)
+ const small=saved?suit?'Look 0'+(v.n+1):'Libre · 0'+(v.n+1):styles.length>1?shop.styleCount(styles):label
+ const name=saved?label:styles.length>1?shop.identity(v).name:v.name
+ return btn('<div class="cellImage">'+deco+'</div>'+extras+fav+(flag?'<span class="wornLabel">✓ '+flag+'</span>':'')+'<div class="cellText"><small>'+small+'</small><b class="'+(name.length>15?'long421':'')+'">'+name+'</b></div>',choose,'lockerCell'+(piece?.ink?' blackInk':'')+(v.scene?' worldCell':'')+(v.blank||saved&&!suit?' fromBase':'')+(chosen?' pinned':''),'style="--tone:'+color+';--edge:'+(piece?shop.accent(piece):accents[tab])+'"')
 }
 function strip(s){
  const item=(t)=>t===0?shop.get(s.skin):Stock.find(fields[t],s.gear[fields[t]])
@@ -116,9 +130,56 @@ function strip(s){
   return '<button class="'+(tab===i?'chosen':'')+'" title="'+tabs[i]+' · '+(v?.name||labels[i])+'" onclick="Locker.section('+i+')"><span>'+thumb(v,i)+'</span></button>'
  }).join('')
 }
+// Styles share their original artist's live concert count. A player-created
+// artist keeps a separate score per slot, just like the concert recorder.
+function mastery(actor){
+ const id=Encore.family(actor)||'local-'+Career.data.active
+ const n=Legends52.mastery(id),count=levels52.filter(goal=>n>=goal).length
+ const stars=levels52.map(goal=>'<i class="'+(n>=goal?'lit':'')+'">★</i>').join('')
+ const next=levels52[count]
+ const reward=id==='c42'&&forms52().find(v=>v.pogoWins>n)
+ const title=actor?shop.identity(actor).name:artist()
+ const detail=reward?t('Prochain style','Next style')+' · '+shop.styleName(reward):
+  next?t('Prochaine étoile','Next star')+' · '+wins(next):t('Maîtrise maximale','Max mastery')
+ return '<div class="mastery52"><div><small>'+t('Maîtrise','Mastery')+' · '+title+'</small><strong aria-label="'+count+' / 5">'+stars+'</strong></div>'+
+  '<div><b>'+wins(n)+'</b><span>'+detail+'</span></div></div>'
+}
+// All nine rewards may be inspected here. Locked costumes never enter the
+// fitting draft. Unlocking a style does not grant the season pass original.
+function evolutions(which){
+ const list=forms52(),n=Legends52.mastery('c42')
+ const index=which==null?Math.min(n,list.length-1):wrap(which,list.length),v=list[index]
+ const owned=shop.owns(v),required=v.pogoWins
+ const firstPogo=all.find(item=>item.key===draft.skin&&Encore.family(item)==='c42')||all.find(item=>Encore.family(item)==='c42')
+ const status=owned?t('Style débloqué','Style unlocked'):t('Gagne avec Pogo','Win with Pogo')+' · '+n+' / '+required
+ const close=draw
+ const show=item=>evolutions(list.indexOf(item))
+ const toWardrobe=item=>{
+  onlyStars=false
+  section(0,item.key)
+ }
+ mode='market';clear('lockerPanel',close)
+ const action=owned?btn(t('Sélectionner ce style','Select this style'),()=>toWardrobe(v),'cta'):
+  firstPogo?btn(t('Sélectionner Pogo','Select Pogo'),()=>toWardrobe(firstPogo),'cta'):
+  btn(t('Voir la boutique','Visit shop'),market,'cta')
+ restorePanel=()=>evolutions(index)
+ const arrows=choice('Style',shop.styleName(v),d=>evolutions(index+d))
+ const tip=t('Gagne un concert avec n’importe quel style de Pogo pour débloquer le suivant.','Win a concert with any Pogo style to unlock the next one.')
+ const hint=n>=9?t('Les neuf styles sont à toi.','All nine styles are yours.'):firstPogo?tip:
+  t('Obtiens Pogo avec le passe de saison ou choisis une de ses variantes en boutique.','Claim Pogo in the season pass or get a Pogo style in the shop.')
+ shell('<div class="inspect41 hasStyles50 evolution52" style="--series:'+v.color+';--rare:'+shop.accent(v)+'">'+
+  '<section><div class="vitrine41"><div class="badge41">'+status+'</div><div class="preview41">'+shop.sprite(v,true,Shop.design(v))+'</div></div>'+
+  '<div class="naming41"><p>'+v.info+'</p></div>'+mastery(v)+'</section>'+
+  '<div class="buySide41 stack"><small>'+t('Maîtrise','Mastery')+' / '+wins(n)+'</small><h2>Pogo</h2>'+shop.picker(list,v)+
+  '<p>'+hint+'</p>'+arrows+action+btn(t('Retour à la Loge','Back to locker'),close)+'</div></div>')
+ loadThumbs()
+ shop.bindPicker(list,show)
+}
 function display(){
  const dest=$('lockerStage');if(!dest)return
  const v=current(),scene=tab===5&&v,fit=fitting(),skin=shop.get(fit.skin)
+ const green=ui.querySelector('footer .hint:nth-child(2)')
+ if(green&&row.length)green.lastChild.textContent=options(v).length>1?' Styles':tab===5?' Utiliser':tab===6?' Choisir':' Essayer'
  const tint=(scene?v:skin)?.color||Avatar.colors[Career.data.look.paint]
  const name=tab===6?(skin?.name||artist()):v?.name||skin?.name||artist()
  const desc=scene?v.kind:tab===6?v?.saved?v.name:'Emplacement libre':v&&!v.blank?shop.tag(v):tab===0?'Artiste de la loge':tabs[tab]
@@ -126,11 +187,12 @@ function display(){
  dest.style.setProperty('--tone',tint)
  dest.className='lockerStage'+(scene?' stageSet':skin?.ink?' stageInk':'')
  const status=scene?'Décor':preview?'Aperçu':dirty()?'En essayage':'Équipé'
- const label=!v?'Afficher tout':scene?'Utiliser le décor':tab===6&&!v?.saved?'Enregistrer ici':'Équiper'
+ const multi=options(v).length>1
+ const label=!v?'Afficher tout':multi?'Voir les styles':scene?'Utiliser le décor':tab===6&&!v?.saved?'Enregistrer ici':'Équiper'
  dest.innerHTML='<div class="lockScreen"><div class="lockPlate"></div><div class="preview41">'+(scene?shop.sprite(v,true):shop.render(fit))+'</div><span class="lockBadge">'+status+'</span>'+
   (skin?.three&&!scene?'<span class="lock360">↔ 360°</span>':'')+
   '<div class="lockName"><small>'+desc+'</small><h3>'+name+'</h3></div></div>'+
-  '<div class="lockBar">'+strip(fit)+'<button class="lockApply" onclick="Locker.apply()">'+label+'</button></div>'
+  (scene?'':mastery(skin))+'<div class="lockBar">'+strip(fit)+'<button class="lockApply" onclick="Locker.'+(multi?'choose':'apply')+'()">'+label+'</button></div>'
 }
 function hint(i){
  if(page!=='locker'||!row.length||!$('lockerStage'))return
@@ -145,13 +207,15 @@ function loadThumbs(){
  for(const e of ui.querySelectorAll('img[data-mesh41]:not([src])'))e.src=Foundry.thumbnail(+e.dataset.mesh41)
 }
 function draw(){
+ reviewing=null
  mode='market';clear('locker',()=>leave(parent))
  restorePanel=draw
  const pages=Math.max(1,Math.ceil(row.length/pageSize))
- const chips=tabs.map((name,i)=>'<button class="'+(tab===i?'onTab':'')+'" onclick="Locker.section('+i+')">'+mark(i)+name+'<span>'+(i===6?list(i).filter(v=>v.saved).length+'/4':list(i).length)+'</span></button>').join('')
- const top='<div class="lockerTop"><h2>La loge</h2><button onclick="Locker.actors()" title="Créer ou modifier un artiste">'+mark(0)+'Artistes · '+artist()+icon('next')+'</button><div class="lockerTools"><button onclick="Locker.pieces()">Pièces de carrière</button><button onclick="Locker.style()">'+(tab===5?'Scène et accueil':'Personnaliser')+'</button><button onclick="Locker.shop()">Boutique '+icon('next')+'</button></div></div>'
+ const chips=tabs.map((name,i)=>'<button class="'+(tab===i?'onTab':'')+'" onclick="Locker.section('+i+')">'+mark(i)+name+'<span>'+(i===6?list(i).filter(v=>v.saved).length+'/4':i===0?Encore.group(list(i)).row.length:list(i).length)+'</span></button>').join('')
+ const roomButton='<button class="roomLink52" onclick="Locker.room()" title="'+roomTitle()+' · B">'+icon('star')+roomTitle()+'</button>'
+ const top='<div class="lockerTop"><h2>La loge</h2><button onclick="Locker.actors()" title="Créer ou modifier un artiste">'+mark(0)+'Artistes · '+artist()+icon('next')+'</button><div class="lockerTools">'+roomButton+'<button onclick="Locker.pieces()">Pièces de carrière</button><button onclick="Locker.style()">'+(tab===5?'Scène et accueil':'Personnaliser')+'</button><button onclick="Locker.shop()">Boutique '+icon('next')+'</button></div></div>'
  const browse=tab===6?'<button onclick="Locker.storeLook()">Enregistrer ma tenue ici</button>':'<button class="'+(onlyStars?'pinned':'')+'" onclick="Locker.stars()">★ Favoris</button><button onclick="Locker.sort()">'+(sorted?'A → Z':'Par série')+' '+icon('next')+'</button>'
- const tools='<div class="lockFilters"><b>'+(tab===6?'Looks de '+artist():(onlyStars?num(row.length)+' en favoris':num(all.length)+' articles acquis'))+'</b>'+browse+'</div>'
+ const tools='<div class="lockFilters"><b>'+(tab===6?'Looks de '+artist():(onlyStars?num(row.length)+' en favoris':num(all.length)+' articles acquis'))+'</b>'+(tab===0?'<button class="pogoLink52" onclick="Locker.evolutions()">'+pogoTitle()+'</button>':'')+browse+'</div>'
  const cards=row.length?'<div class="lockerGrid">'+row.slice(first,first+pageSize).map(tile).join('')+'</div>':'<div class="lockerEmpty"><h3>Aucun favori ici</h3><p>Utilise ☆ sur une pièce pour la retrouver ici.</p>'+btn('Voir ma collection',stars,'cta')+'</div>'
  const dots=Array.from({length:pages},(_,j)=>'<button aria-label="Page '+(j+1)+'" onclick="Locker.jump('+j+')" class="'+(j===first/pageSize?'here41':'')+'"></button>').join('')
  const changePage=pages<2?'':'<div class="scroll41"><button aria-label="Page précédente" onclick="Locker.shift(-1)">'+icon('prev')+'</button><div>'+dots+'</div><button aria-label="Page suivante" onclick="Locker.shift(1)">'+icon('next')+'</button><small>'+(first/pageSize+1)+' / '+pages+'</small></div>'
@@ -160,8 +224,6 @@ function draw(){
  shell('<div class="locker">'+top+'<div class="lockerTabs">'+chips+'</div><div class="lockerMain"><section>'+tools+cards+meta+'</section><aside id="lockerStage"></aside></div></div>',index-first,help)
  if(!row.length){display();Shop.mounted()}
  for(const e of ui.querySelectorAll('[data-pin]'))e.onclick=ev=>{ev.stopPropagation();pin(e.dataset.pin)}
- const green=ui.querySelector('footer .hint:nth-child(2)')
- if(green&&row.length)green.lastChild.textContent=tab===5?' Utiliser':tab===6?' Choisir':' Essayer'
 }
 function jump(n){
  if(!row.length)return
@@ -188,8 +250,40 @@ function panel(head,note,actions,selected=0,cancel=draw){
  const buttons=actions.map(([text,action,cta])=>btn(text,()=>action(),cta?'cta':'btn')).join('')
  shell('<div class="cash41 stack lockPanel">'+title('La loge  /  '+artist(),head)+(note?'<p>'+note+'</p>':'')+buttons+'</div>',selected)
 }
+function options(v=current()){
+ return tab===0&&v&&!v.blank?grouped.styles(v):[]
+}
+// An alternate is only a preview until the player tries or equips it.
+function review(v){
+ const styles=options()
+ if(!styles.includes(v))return
+ reviewing=v
+ const fit=fitting(v)
+ const close=()=>section(0,current().key)
+ restorePanel=()=>review(v)
+ clear('locker',close)
+ const buttons=btn('Essayer',()=>{stage(fit);section(0,v.key)},'cta')+
+  btn('Équiper',apply)+btn(shop.favorite(v.key)?'★ Retirer des favoris':'☆ Ajouter aux favoris',reviewPin)+
+  btn('Retour à la Loge',close)
+ const turn='<div class="rotate41"><button onclick="Foundry.spin(-.6)">'+icon('prev')+'</button><small>Glisser pour tourner · 360°</small><button onclick="Foundry.spin(.6)">'+icon('next')+'</button></div>'
+ shell('<div class="inspect41 hasStyles50" style="--series:'+v.color+';--rare:'+shop.accent(v)+'">'+
+  '<section><div class="vitrine41"><div class="badge41">'+shop.tag(v)+'</div><div class="preview41">'+shop.render(fit)+'</div></div><div class="naming41"><p>'+v.info+'</p></div>'+mastery(v)+turn+'</section>'+
+  '<div class="buySide41 stack"><small>La loge / '+artist()+'</small><h2>'+shop.identity(v).name+'</h2>'+shop.picker(styles,v)+buttons+'</div></div>',0,shop.styleHints()+'<span class="hint"><span class="key">Start</span> Équiper</span>')
+ shop.bindPicker(styles,review)
+}
+function reviewPin(){
+ const v=reviewing
+ if(!shop.toggle(v.key))return
+ if(onlyStars)section(0,v.key)
+ else review(v)
+}
+function reviewStep(d){
+ const styles=options()
+ review(styles[wrap(styles.indexOf(reviewing)+d,styles.length)])
+}
 function choose(){
  if(!current())return stars()
+ if(options().length>1)return review(current())
  if(tab===5)return scenery()
  if(tab===6&&!current().saved)return storeLook()
  stage(fitting());draw()
@@ -198,10 +292,11 @@ function apply(){
  if(!current())return stars()
  if(tab===5)return scenery()
  if(tab===6&&!current()?.saved)return storeLook()
- const s=fitting()
+ const s=fitting(reviewing||current())
  if(shop.wearLook(s)){
   initial=shop.snapshot();draft=shop.snapshot();styleCache={}
-  draw();toast('Tenue équipée · '+Career.musician().name)
+  if(tab===0)section(0,s.skin);else draw()
+  toast('Tenue équipée · '+Career.musician().name)
  }
 }
 function storeLook(){
@@ -217,13 +312,25 @@ function leave(next){
 }
 function actors(){leave(()=>Career.dressing(()=>reset(0)))}
 function pieces(){leave(()=>Career.dressing(()=>reset(0),true))}
+function room(){
+ // Re-enter the actual room editor if this visit started there. This keeps
+ // the unsaved room changes alive and prevents a room/locker back loop.
+ if(fromRoom)return leave(parent)
+ const back=parent,origin=fromShop,sectionId=tab,key=current()?.key,favs=onlyStars,sort=sorted
+ leave(()=>Backstage52.open(()=>{
+  parent=back;fromShop=origin;fromRoom=previewBase=false
+  onlyStars=favs;sorted=sort
+  initial=shop.snapshot();draft=shop.snapshot();styleCache={}
+  section(sectionId,key)
+ }))
+}
 function market(){
  if(fromShop)return leave(parent)
  // A shop visit can itself open a second fitting room. Preserve the
  // original caller so Back still reaches Home or the same survival show.
- const t=tab,returnTo=parent,starsBefore=onlyStars,sortBefore=sorted
+ const t=tab,returnTo=parent,starsBefore=onlyStars,sortBefore=sorted,roomBefore=fromRoom
  leave(()=>shop.shopping(()=>{
-  parent=returnTo;fromShop=false;onlyStars=starsBefore;sorted=sortBefore;reset(t)
+  parent=returnTo;fromShop=false;fromRoom=roomBefore;onlyStars=starsBefore;sorted=sortBefore;reset(t)
  },t))
 }
 function style(){
@@ -247,8 +354,10 @@ function scenery(){
   ['Scène et accueil',()=>set(1,1),true],['Retour',draw]])
 }
 function more(){
+ if(reviewing)return reviewPin()
  const v=current(),s=fitting(),actor=shop.get(s.skin)
- const items=[]
+ const items=[[roomTitle(),room]]
+ if(tab===0)items.push([pogoTitle(),evolutions])
  if(tab===6)items.push(['Enregistrer ma tenue ici',storeLook])
  else{
   if(v&&!v.blank)items.push([shop.favorite(v.key)?'Retirer des favoris':'★ Ajouter aux favoris',()=>pin(v.key)])
@@ -261,6 +370,12 @@ function more(){
  panel('Options','',items)
 }
 function input(i){
+ if(reviewing){
+  if(i===4)reviewPin()
+  else if(i===2||i===3)reviewStep(i===2?-1:1)
+  else return false
+  return true
+ }
  if(i===4)section(tab+1)
  else if(i===2||i===3)shift(i===2?-1:1)
  else if(i>=5)move(i===5?-1:1)
@@ -268,10 +383,16 @@ function input(i){
  return true
 }
 function key(k,repeat){
- const action=({F:pin,L:()=>section(6),V:style,TAB:()=>section(tab+1),ARROWLEFT:()=>move(-1),ARROWRIGHT:()=>move(1),PAGEUP:()=>shift(-1),PAGEDOWN:()=>shift(1),M:more,E:apply})[k]
+ if(reviewing){
+  const fn=({ARROWLEFT:()=>reviewStep(-1),ARROWRIGHT:()=>reviewStep(1),F:reviewPin,E:apply})[k]
+  if(!fn)return false
+  if(!repeat)fn()
+  return true
+ }
+ const action=({B:room,F:pin,L:()=>section(6),V:style,TAB:()=>section(tab+1),ARROWLEFT:()=>move(-1),ARROWRIGHT:()=>move(1),PAGEUP:()=>shift(-1),PAGEDOWN:()=>shift(1),M:more,E:apply})[k]
  if(!action)return false
  if(!repeat)action()
  return true
 }
-return {open,pogo,hint,section,apply,actors,pieces,more,style,shop:market,shift,jump,stars,sort,storeLook,undo,key,input,restore:()=>restorePanel()}
+return {open,pogo,room,evolutions,hint,section,choose,apply,actors,pieces,more,style,shop:market,shift,jump,stars,sort,storeLook,undo,key,input,restore:()=>restorePanel()}
 })()

@@ -1,9 +1,9 @@
 // Auditions use a separate gain and clock source. They never modify the transport.
 window.Audition=(()=>{
 'use strict'
-const ctx=Music.ctx,cache=new Map(),pages=['shelf','shelfAlbum','arenaRoad','arenaSetup','rushSetup','seasonSetup','lobby']
+const ctx=Music.ctx,cache=new Map(),pages=['shelf','shelfAlbum','arenaRoad','arenaSetup','rushSetup','seasonSetup','lobby','face52Setup']
 let ticket=0,timer=0,request=null,current=null,voice=null,asleep=false,error=false
-const stations=['home','market','marketShow','locker','arenaHub','rushHub','seasonHub']
+const stations=['home','market','marketShow','locker','arenaHub','rushHub','seasonHub','face52Home']
 const radioPage=p=>stations.includes(p)
 let mix=[],broadcast=false,spin=0
 const failed=new Set()
@@ -59,7 +59,7 @@ function enter(p){if(!pages.includes(p)&&!radioPage(p))stop()}
 function sync(force=false){
  if(asleep||!pages.includes(page)&&!radioPage(page)||!cfg.excerpts){if(current)stop();info();return}
  const id=active[focus]?.dataset.listen||((page==='seasonSetup'||page==='lobby'||page==='rushSetup')?chosen().id:page==='arenaSetup'?ui.querySelector('[data-listen]')?.dataset.listen:null)
- const mixPage=radioPage(page)||(!active[focus]?.dataset.listen&&['lobby','arenaSetup','seasonSetup','rushSetup'].includes(page))
+ const mixPage=radioPage(page)||mode!=='retro'&&(!active[focus]?.dataset.listen&&['lobby','arenaSetup','seasonSetup','rushSetup'].includes(page))
  if(mixPage&&broadcast&&current&&!force&&!error){info();return}
  const s=mixPage?nextTrack():id&&songs().find(x=>x.id===id)
  if(!force&&mixPage===broadcast&&s&&current?.id===s.id&&!error){info();return}
@@ -82,6 +82,11 @@ async function load(s,k){
   offset=from
   if(k!==ticket)return
   request=null
+  if(mode==='retro'&&page==='lobby'&&Retro.bank()<3){
+   const fx=await CartAudio.render(ctx,buffer,Retro.bank(),[],offset,17,()=>k===ticket)
+   if(k!==ticket||!fx)return
+   buffer=fx;offset=0
+  }
   play(buffer,offset,k)
  }catch(e){if(k===ticket){error=true;info();if(broadcast){failed.add(s.id);timer=setTimeout(skip,660)}}}
 }

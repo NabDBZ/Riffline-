@@ -2,7 +2,7 @@
 // puppet, the turntable model and the catalogue. +X is the neck, +Y is up.
 window.Axes=(()=>{
 'use strict'
-const kinds=['3D','Comics','Manga','Anime','Rétro','Scène','Encre','Vitrail','Marée']
+const kinds=['3D','Comics','Manga','Anime','Rétro','Scène','Encre','Vitrail','Marée','Cartouche 16']
 const {sin,cos,PI}=Math,TAU=2*PI
 const flower=(n,t,r,q,s=1)=>Array.from({length:n*2},(_,i)=>{let a=t-i*PI/n,m=i%2?q:r;return [cos(a)*m*s,sin(a)*m]})
 // Hundredths of a body length. Each contour is cut by hand; radial order
@@ -69,6 +69,13 @@ const raw=[
  ['Phare inversé','17304a c98443 74fff3',[52,0,33,-13,47,-37,20,-29,0,-55,-18,-29,-46,-38,-34,-12,-54,0,-36,11,-46,39,-17,28,0,48,18,31,44,42,34,11]],
  ['Abîme stéréo','0e133a 9854fd 4bfff8',[41,0,47,-14,34,-31,14,-38,11,-51,-8,-32,-19,-52,-33,-26,-55,-27,-46,3,-55,29,-36,25,-23,45,-8,34,11,51,18,27,45,31,35,15]]
 ]
+raw.push(
+ ['Pocket Pop','d3daef 703b96 f85275',[36,0,36,-43,24,-57,-26,-57,-36,-48,-36,48,-29,54,30,54,36,47]],
+ ['Manette Mega','452895 43ede6 f9577f',[52,0,55,-14,47,-31,32,-34,18,-18,-21,-18,-33,-34,-48,-30,-56,-20,-54,16,-42,28,-21,28,-11,23,12,23,23,28,42,28]],
+ ['Super K7','f07f27 ffd44b 5affcc',[52,0,52,-29,44,-37,-44,-37,-52,-29,-52,29,-43,36,43,36,52,29]],
+ ['Arcade Pro','df3373 fffc95 37fadb',[43,0,46,-25,34,-45,-34,-45,-46,-23,-39,0,-46,40,-37,53,36,53,46,40]],
+ ['Console DX','4c5b85 edf0ff 86f066',[49,0,49,-32,35,-43,-39,-43,-50,-32,-50,40,-41,46,42,46,49,38]],
+ ['Turbo Twin','14285e 36e9ed ffa926',[51,0,52,-25,41,-33,-42,-33,-52,-24,-52,24,-42,33,42,33,52,25]])
 const list=raw.map(([name,pal,outline],i)=>{
  const [core,edge,light]=pal.split(' ').map(c=>'#'+c)
  const pairs=Array.isArray(outline[0])?outline:Array.from({length:outline.length/2},(_,j)=>outline.slice(2*j,2*j+2))
@@ -131,7 +138,7 @@ function hardware(points,id){
 for(let i=0;i<list.length;i++){
  const f=Math.floor(i/6),a=list[i]
  const interior=a.points.map(([x,y])=>[85*x,85*y])
- a.hardware={...hardware(interior,i),keys:joints[f],head:heads[f],centre:centres[f]}
+ a.hardware={...hardware(interior,i),keys:joints[f===9?4:f],head:heads[f===9?4:f],centre:centres[f===9?4:f]}
 }
 function render(c,id,faceOnly=false){
  const {core:a,edge:b,light:z,points}=list[id],f=Math.floor(id/6),k=id%6
@@ -190,7 +197,25 @@ function render(c,id,faceOnly=false){
  body(.907,a,black,f===1?2:1.5)
  body(.872,f===4?a:gradient(-18,35,13,-39,b,a,a,black),z,1.14)
  c.save();path(outline,.859);c.clip()
- if(f===0){
+ if(f===9){
+  const dark='#171630'
+  box(-60,-60,120,120,a)
+  const pad=(x,y)=>{box(x-3,y-9,6,18,dark);box(x-9,y-3,18,6,dark);box(x-2,y-2,4,4,b)}
+  const keys=(x,y)=>{for(let j=0;j<2;j++){dot(x+11*j,y+4*j,5,dark);dot(x+11*j,y+4*j+1,4,j?z:'#fe435a');dot(x+11*j-1,y+4*j+2,1,ivory)}}
+  const screen=(x,y,w,h)=>{
+   box(x-3,y-3,w+6,h+6,dark);box(x,y,w,h,k===0?'#9dbc47':'#18385c')
+   for(let i=0;i<4;i++)box(x+2+4*i,y+h-4,3,2,b)
+   for(let i=0;i<7;i++)box(x+w-3-i*2,y,2,2+i%4*2,k===0?'#385539':b)
+   const pat=['11011','11111','01110','00100']
+   pat.forEach((p,i)=>[...p].forEach((v,j)=>{if(v==='1')box(x+w*.4+j*2,y+h*.63-i*2,2,2,k===0?dark:z)}))
+  }
+  if(k===0){screen(-23,12,46,28);pad(-16,-24);keys(6,-24);box(-6,-39,12,3,b)}
+  if(k===1){pad(-32,2);keys(24,0);box(-10,11,20,3,b);box(-5,-12,10,2,z)}
+  if(k===2){box(-40,-23,80,47,dark);box(-37,8,74,13,ivory);box(-37,14,74,3,z);for(let s of [-1,1]){dot(26*s,-6,10,b);dot(26*s,-6,7,dark);dot(26*s,-6,4,ivory)}}
+  if(k===3){screen(-25,13,50,24);keys(6,-23);line(-20,-27,-18,-13,ivory,4);dot(-18,-12,6,z,dark,2)}
+  if(k===4){box(-36,-34,72,68,b);box(-31,10,62,16,dark);box(-24,15,48,5,a);for(let s of [-1,1]){box(17*s-10,-27,20,11,a);box(17*s-7,-24,14,5,z)}}
+  if(k===5){screen(-23,-20,46,40);pad(-35,0);keys(29,-6)}
+ }else if(f===0){
   for(let j=0;j<outline.length;j++){
    const p=outline[j],q=outline[(j+1)%outline.length]
    poly([[1,0],p,q],[a,b,z,'#0d1628'][j%4])

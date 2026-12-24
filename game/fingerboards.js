@@ -33,7 +33,24 @@ const catalog=[
  ['Astéroïde','space','space','100e2a','353868','ff7557','57e4ff'],
  ['Pontons','tape','buoy','102333','0a515f','ff754f','94fbea'],
  ['Télétexte','reef','fish','101339','35287e','3cf5ef','fb68ac'],
- ['Bathymètre','disc','depth','0b1930','203262','79c6ff','ffdc71']
+ ['Bathymètre','disc','depth','0b1930','203262','79c6ff','ffdc71'],
+ ['Val Pop','forest','vine','113139','206548','79ea73','ffef72'],
+ ['Minuit FM','arcade','city','130e35','472282','ff5985','60ffef'],
+ ['Récif disco','reef','fish','101e49','1c7591','4ce6f8','ffe087'],
+ ['Cimes miel','pocket','brick','2d122e','963454','ffaa3c','ffec9d'],
+ ['Ruines astrales','space','space','14112d','46327b','4ff4cf','eca2ff'],
+ ['Midnight Express','visor','switch','0d142c','25214d','70f0f5','ff5da8'],
+ ['Sugar Riot','pearl','mint','231428','81335d','ff73a2','7cfff0'],
+ ['Cassette Kingdom','forest','castle','10222c','6c3889','fddd3a','72fff6'],
+ ['Blackwater Bay','bolts','anchor','082327','245165','5be0cc','ffc880'],
+ ['Neon Drift','visor','check','150e31','502055','fc4bad','6cffff'],
+ ['Paper Panic','cut','fold','172331','4f667d','ff9668','f3e6bd'],
+ ['Ink District','comic','stroke','15131c','373036','fff9e9','fb4861'],
+ ['Moon Breaker','ice','orbit','10102d','343170','b491ee','87eeff'],
+ ['Plastic Paradise','stud','bricks','14193a','264696','f9c137','ff5557'],
+ ['The Last Arcade','arcade','invader','14162e','52217e','74ffd9','f25bdd'],
+ ['Velvet Casino','deco','suits','20111c','631333','ffc33a','fff1c8'],
+ ['Garden of Giants','leaf','petal','0f2928','286761','91f887','f7afad']
 ]
 const cols=['#22eb79','#ff354f','#ffe12e','#309bff','#ff821f']
 const ink='#080716',ivory='#fff8df',tau=Math.PI*2
@@ -225,6 +242,39 @@ function make(id){
    }else if(rail==='cloud'){
     shape('M21 0C0 64 63 23 42 63C29 83 12 49 35 47C52 47 6 100 21 128',null,edge,4)
     star(39,98,10,shine)
+   }else if(rail==='switch'){
+    box(14,0,37,128,ink)
+    for(let i=0;i<4;i++)line(i%2?edge:shine,4,22,i*32,22,i*32+18,42,i*32+32)
+    line(shine,4,43,0,43,128)
+   }else if(rail==='mint'){
+    box(15,0,36,128,ivory)
+    for(let i=0;i<4;i++)poly(i%2?edge:shine,null,0,15,i*32,51,i*32+12,51,i*32+28,15,i*32+16)
+   }else if(rail==='castle'||rail==='invader'){
+    box(12,0,42,128,ink)
+    const grid=rail==='castle'?['a..b..a','a.aba.a','aaabaaa','aab.baa','aaa.aaa']:['.a...a.','..aaa..','.a.a.a.','aaaaaaa','a.....a']
+    for(let i=0;i<2;i++)stamp(15,13+64*i,grid,5,{a:i?edge:shine,b:ivory})
+   }else if(rail==='anchor'){
+    circle(32,39,7,ink,shine,3)
+    line(shine,4,32,46,32,92);line(edge,4,17,61,47,61)
+    line(shine,4,16,78,32,92,48,78)
+   }else if(rail==='check'){
+    for(let row=0;row<8;row++)for(let k=0;k<2;k++)box(16+k*16,row*16,16,16,(row+k)%2?edge:ink)
+    box(10,0,4,128,shine)
+   }else if(rail==='stroke'){
+    box(12,0,40,128,edge)
+    for(let i=0;i<6;i++)poly(i%4?ink:shine,null,0,15,i*22,15,i*22+17,51,i*22-21)
+   }else if(rail==='orbit'){
+    circle(32,67,14,metal,edge,3)
+    line(shine,4,13,80,52,55);star(21,24,7,shine)
+   }else if(rail==='bricks'){
+    for(let i=0;i<2;i++){
+     box(14,64*i,37,62,i%2?edge:shine)
+     for(let j=0;j<2;j++)circle(32,64*i+16+30*j,11,i%2?edge:shine,ink,2)
+    }
+   }else if(rail==='suits'){
+    poly(edge,ink,2,32,4,47,33,32,60,17,33)
+    for(let i=0;i<2;i++)circle(i?40:24,87,10,shine)
+    poly(shine,null,0,14,87,50,87,32,115)
    }else if(rail==='skyline'||rail==='neon'){
     box(13,0,39,128,dark)
     for(let y=5;y<128;y+=30)line((y-5)%60===0?shine:edge,6,17,y,33,y+14,49,y)

@@ -17,11 +17,24 @@ const items=[
  ['Amanite des bois','#d22349','#ffe8cf'],['Mage des marées','#362369','#59fff2'],
  ['Horizon magenta','#bb23cb','#ffb350'],['Prisme laser','#21145b','#25fff4'],
  ['Casquette express','#ffcb34','#14dbc9'],['Feu de veille','#c98443','#74fff3']
+,['Casque mixtape','#312074','#37fff0'],['Visière Vitesse','#f74565','#ffdf46'],['Casquette Cœur','#28256c','#ff4f92']
 ].map(([name,base,trim])=>({name,base,trim}))
 const num=s=>parseInt(s.slice(1),16)
 function draw(c,n,style){
  const it=items[n-11];if(!it)return
  const a=it.base,b=it.trim,bw=n===15||n===16,black=bw?'#0b0b0b':'#151429',white=bw?'#ffffff':'#fffbe5'
+ if(n>=39){
+  const r=(x,y,w,h,k)=>{c.fillStyle=k;c.fillRect(x,y,w,h)}
+  if(n===39){
+   r(-57,-55,114,13,a);r(-48,-52,96,4,b)
+   for(let s of [-1,1]){r(s*57-7,-46,14,50,a);r(s*58-14,-14,28,38,black);r(s*58-10,-11,20,30,b);r(s*58-6,-7,12,22,a)}
+  }else{
+   r(-51,-35,102,37,a);r(-39,-46,78,14,a);r(-52,-12,106,8,b);r(-70,-4,120,11,black);r(-68,-4,117,7,b)
+   if(n===41) ['11011','11111','01110','00100'].forEach((p,i)=>[...p].forEach((v,j)=>{if(v==='1')r(-14+j*5,-36+i*5,5,5,b)}))
+   else for(let s of [-1,1]){r(s*24-20,-34,40,27,black);r(s*24-15,-31,30,18,'#30e9ff');r(s*24-10,-29,9,6,white)}
+  }
+  return
+ }
  const width=style==='comic'?3.85:style==='toon'||style==='pixel'?3.25:2.42
  const gold='#ffc237',blue='#4bdbff',red='#ff2a72'
  c.save()
@@ -238,6 +251,22 @@ function model(p,n,id){
  const B=(x,y,z,w,h,d,c,k=.25,N=10)=>ball(x,y,z,w,h,d,c,N,k)
  const O=(x,y,z,r,c,k=.44)=>disc(x,y,z,r,.04,c,12,k)
  const R=(q,r,x,y,c,k=.48,m=7)=>rod(q,r,x,y,c,m,k)
+ if(n>=39){
+  if(n===39){
+   H(0,.38,0,1.18,.11,.21,a);H(0,.43,0,.86,.035,.18,b)
+   for(let s of [-1,1]){
+    H(s*.61,.23,0,.14,.33,.2,a);H(s*.68,-.125,0,.115,.46,.16,ink)
+    H(s*.67,-.19,.01,.234,.37,.426,ink);H(s*.68,-.18,.02,.245,.29,.384,b)
+    H(s*.7,-.16,.02,.24,.23,.32,a)
+   }
+  }else{
+   H(0,.075,0,1.32,.171,1.19,a);H(0,.204,0,1.18,.184,1.07,a)
+   H(0,.31,0,.88,.053,.82,b);H(0,.023,.19,1.37,.062,1.22,b);H(0,-.034,.69,1.25,.075,.45,ink)
+   if(n===41)['11011','11111','01110','00100'].forEach((p,i)=>[...p].forEach((v,j)=>{if(v==='1')H((j-2)*.066,.263-i*.062,.61,.067,.063,.064,b)}))
+   else for(let s of [-1,1]){H(s*.275,.194,.6,.48,.26,.14,ink);H(s*.275,.197,.68,.39,.173,.07,sky);H(s*.275-.065,.228,.72,.11,.055,.023,white)}
+  }
+  return
+ }
  const crown=(cloth=a,band=b)=>{
   R([0,.005,0],[0,.235,0],.679,.53,cloth,.36,18)
   B(0,.212,0,.543,.17,.538,cloth,.36,14)
@@ -526,6 +555,7 @@ function model(p,n,id){
 }
 // Crown construction and the small mechanism or insignia on each headpiece.
 function detail(c,n,t){
+ if(n>=39)return
  const {trim,bw,ink,paper,shade,shine,grid,mirror,place,grad,metal,gold,fill,line,dot,loop,box,seam,welt,rivet,glint,plate,cloth}=t
  const {sin,cos,PI}=Math
  const trimLight=bw?'#e2e2e2':'#fff1ba'

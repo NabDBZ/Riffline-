@@ -1,6 +1,12 @@
 window.Lang=(()=>{
  'use strict'
- const dict=new Map(Object.entries(window.RiffEN))
+ const dict=new Map(Object.entries({...window.RiffEN,...Cart.translations(),...Retro.tr,...Cast52.tr,...window.Fight?.tr,
+ 'Campagne':'Campaign','Survie 2.0':'Survival 2.0','Corde fantôme':'Ghost string','Gestes avancés':'Advanced techniques',
+ 'Dix duels. Forge tes reliques et choisis ta route.':'Ten duels. Forge relics and choose your path.',
+ 'Du garage au stade. Huit concerts à débloquer.':'From the garage to the stadium. Unlock eight gigs.',
+ 'Voir les styles':'View styles','Voir les':'View','styles':'styles','acquis':'owned','Retour à la Loge':'Back to locker',
+ 'Céleste':'Celestial','Nocturne':'Night','16 bits':'16-bit','Pixel 8':'8-bit','Tropic':'Tropical','Style':'Style'
+ }))
  const original=new WeakMap()
  const normalize=s=>s.trim().replace(/\s+/g,' ')
  const aliases=new Map([...dict].filter(([k])=>k.length<54).map(([k,v])=>[k.toLowerCase(),v]))

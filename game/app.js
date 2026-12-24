@@ -8,8 +8,8 @@ const cfg={house:-1,audience:-1,fx:1,excerpts:true,crowd:75,live:true,role:0,dif
 if(cfg.binding.length!==7||new Set(cfg.binding).size!==7)cfg.binding=defaults.slice()
 function saveCfg(){save('prefs2',cfg);Music.volume(cfg.vol/100)}
 saveCfg()
-const roles=['Lead','Rythmique','Basse'],roleIds=['lead','rhythm','bass'],roleInfo=['Joue les riffs et les mélodies dans le haut du mix.','Suis les attaques et les accents des accords.','Ancre le groupe avec les fréquences graves.'],levels=['Débutant','Intermédiaire','Difficile'],themes=['Auto','Fournaise','Orage','Néon','Givre'],themeIds=['','inferno','volt','neon','frost'],modeNames={season:'Saison 1',market:'Boutique',overdrive:'Overdrive',arcade:'Arcade',practice:'Studio',tour:'Tournée',survival:'Mort subite',arena:'Survie',loge:'La loge',shelf:'Bibliothèque',control:'Régie',tutorial:'Tutoriel'}
-const modeKeys=['arcade','tour','arena','practice','tutorial','loge','shelf','control','overdrive','market','season']
+const roles=['Lead','Rythmique','Basse'],roleIds=['lead','rhythm','bass'],roleInfo=['Joue les riffs et les mélodies dans le haut du mix.','Suis les attaques et les accents des accords.','Ancre le groupe avec les fréquences graves.'],levels=['Débutant','Intermédiaire','Difficile'],themes=['Auto','Fournaise','Orage','Néon','Givre'],themeIds=['','inferno','volt','neon','frost'],modeNames={face52:'Riffline',retro:'Rétro 16',season:'Saison 1',market:'Boutique',overdrive:'Overdrive',arcade:'Arcade',practice:'Studio',tour:'Tournée',arena:'Survie 2.0',loge:'La loge',shelf:'Bibliothèque',control:'Régie',tutorial:'Tutoriel'}
+const modeKeys=['arcade','tour','arena','practice','tutorial','loge','shelf','control','overdrive','market','season','retro']
 const shapes={bolt:'M14 2 4 14h7l-1 8 10-13h-7z',gear:'M10 2h4l.7 2.7 2.3 1.2 2.6-.7 2 3.5-2 2v2.6l2 2-2 3.5-2.6-.7-2.3 1.2L14 22h-4l-.7-2.7L7 18l-2.6.8-2-3.5 2-2v-2.6l-2-2 2-3.5 2.6.7 2.3-1.2z M15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0',full:'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6',next:'m7 3 10 9-10 9',prev:'m17 3-10 9 10 9',play:'M6 3v18l14-9z',add:'M12 3v18M3 12h18',fire:'M12 22C0 21 3 11 8 7c0 3 2 4 2 4 3-3 2-8 1-10 11 6 14 20 1 21zM10 21q-3-3 3-8 4 6 0 8',disc:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0M6 10q1-4 5-4m2 12q4-1 5-4',shield:'M12 2 3 6v6q1 6 9 10 8-4 9-10V6zM8 12l3 3 5-6',heart:'M12 21 3 12C-2 5 7 0 12 6 17 0 26 5 21 12z',star:'M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z',time:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M12 5v7l4 3',up:'M12 22V3M4 11l8-8 8 8',sound:'M4 10v4M8 6v12M12 2v20M16 6v12M20 9v6'}
 const icon=n=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="'+shapes[n]+'"/></svg>'
 const logo='<svg viewBox="0 0 571 143" aria-label="Riffline"><g fill="currentColor" transform="translate(34 10) skewX(-15)"><path fill-rule="evenodd" d="M0 124V4h62l13 12v43L58 71l22 39-34 5-18-40v44zm28-94v24h16l3-4V30z"/><path d="M83 4h28v102l-28 5zM120 4h68v25h-40v14h31v25h-31v35l-28 2zM195 4h65l-10 25h-27v14h23l-9 25h-14v34h-28zM287 4h28v73h28v27l-56-2zM351 4h28v103l-28-2zM388 4h27l20 47V4h27v112l-27-4-20-47v45l-27-2zM471 4h60v26h-33v16h25v24h-25v23l34 8v26l-61-10z"/><path fill="#ff5425" d="M265 0h21l-18 44h17l-48 87 14-63h-13z"/></g></svg>'
@@ -52,7 +52,18 @@ function shell(content,at=0,right=''){
 function full(){window.RifflinePC?window.RifflinePC.fullscreen():window.webkit?.messageHandlers.fullscreen.postMessage(1)}
 function title(k,h){return '<div class="title"><small>'+k+'</small><h2>'+h+'</h2></div>'}
 function updateDevice(){let e=$('device');if(e){e.classList.toggle('ok',!!unit&&!unit.includes('indisponible')&&!unit.includes('attente'));e.innerHTML='<i></i>'+safe(unit||'Clavier · A S D F G')}}
-function device(s){let lost=unit.includes('USB actif')&&!s.includes('USB actif');unit=s;updateDevice();if(lost){Drive.disconnect();prev=0;held.clear();if(page==='game')pauseGame();toast('Guitare déconnectée')}}
+function device(s){
+ const lostFirst=unit.includes('Kramer Guitar · USB actif')&&!s.includes('Kramer Guitar · USB actif')
+ const lostSecond=unit.includes('J2 · Kramer USB actif')&&!s.includes('J2 · Kramer USB actif')
+ const lost=lostFirst||unit.includes('USB actif')&&!s.includes('USB actif')
+ unit=s;updateDevice()
+ if(lost||lostSecond&&session?.p2){
+  if(lost){Drive.disconnect();prev=0;held.clear()}
+  Partner52.clearKeys()
+  if(page==='game')pauseGame()
+  toast((lost?'':'J2 · ')+'Guitare déconnectée')
+ }
+}
 function home(at=10){
  Music.stop();session=null;run=null;clear('home',()=>Frontstage.reset());mode='arcade'
  Frontstage.render(at)
@@ -89,21 +100,23 @@ async function preview(){
 }
 
 function lobby(at){
- clear('lobby',()=>mode==='survival'?Arena.hub():home(modeKeys.indexOf(mode)));session=null;run=null
- let s=chosen(),tour=mode==='tour',studio=mode==='practice',surv=mode==='survival'
- const mission=tour?'Ouvre la tournée avec ce titre. Les trois autres concerts sont tirés au sort.':studio?'Isole une section et répète-la à ton rythme.':surv?'Cinq vies. Une faute coûte une vie. Chaque série de 20 en rend une.':'Enchaîne 20 notes pour doubler tes points pendant huit secondes.'
+ if(mode==='face52')return Face52.setup(at)
+ clear('lobby',()=>mode==='tour'?Face52.career():home(modeKeys.indexOf(mode)));session=null;run=null
+ if(mode==='retro')return Retro.setup(at)
+ let s=chosen(),tour=mode==='tour',studio=mode==='practice'
+ const mission=tour?'Ouvre la tournée avec ce titre. Les trois autres concerts sont tirés au sort.':studio?'Isole une section et répète-la à ton rythme.':'Enchaîne 20 notes pour doubler tes points pendant huit secondes.'
  let pieces=partsOf(s)
  if(section>pieces.length)section=0
  const browse=btn(icon('disc')+' Bibliothèque',()=>Shelf.open(i=>{selected=i;section=0;lobby()},()=>lobby()),'btn')
  const collection=choice('Album',Shelf.album(s),d=>{selected=Shelf.nav(selected,d);section=0;lobby(1)})
  const list=Shelf.localRows(s).map(({t:a,i},j)=>btn(cover(a)+'<div><b>'+safe(a.title)+'</b><small>'+safe(a.artist)+' · '+a.bpm+' BPM</small></div><span class="pill">'+fmt(Math.round(a.duration))+'</span>',()=>{selected=i;section=0;lobby(j+2)},'pick'+(selected===i?' selected':''),Audition.tag(a))).join('')
- let pick='<div class="fileactions">'+btn(icon('add')+' Importer',()=>Crates.open(()=>lobby(),()=>lobby()),'btn')+btn(icon('sound')+' Partitions',preview,'btn')+'</div>'
+ let pick='<div class="fileactions more52">'+btn(icon('add')+' Importer',()=>Crates.open(()=>lobby(),()=>lobby()),'btn')+btn(icon('sound')+' Partitions',preview,'btn')+(mode==='arcade'?btn(icon('bolt')+Face52.t('Modes & duo','Modes & duo'),()=>{const slot=focus;Face52.collection(()=>{mode='arcade';lobby(slot)})}):btn(icon('bolt')+Face52.t('Gestes','Techniques'),()=>{const slot=focus;Feel52.guide(()=>lobby(slot))}))+'</div>'
  let info=Shelf.trackInfo(s,roleIds[cfg.role],cfg.diff,studio?section:0)
  let options=cycle('Rôle', 'role',roles)+'<p class="desc">'+Hall.tip(s,cfg.role)+'<br><b class="hot">'+(info===null?'':info+' notes · ')+(3+cfg.diff)+' couleurs'+' · ±'+[195,144,105][cfg.diff]+' ms</b></p>'+cycle('Niveau','diff',levels)+Hall.tag(s)+choice('Jeu',cfg.strum?'Médiator':'Touches seules',()=>{cfg.strum=!cfg.strum;saveCfg();lobby(focus)})
  if(studio)options+=choice('Vitesse',['70 %','85 %','100 %'][tempo],d=>{tempo=wrap(tempo+d,3);lobby(focus)})+choice('Boucle',['Intégrale',...pieces.map(p=>p.name)][section],d=>{section=wrap(section+d,pieces.length+1);lobby(focus)})
  if(!studio)options+=btn(icon('bolt')+' Ultime · '+Drive.powers[cfg.power40??0][0],()=>{let pos=focus;Drive.open(()=>lobby(pos))},'btn modifyDrive')
  const go=btn(icon('play')+(tour?'Tracer la route':studio?'Répéter':'Jouer'),()=>tour?newRun():launch(s),'cta')
- shell(title(({tour:'Roguelike   /   Une vie · Quatre dates',arcade:'Concert libre   /   Jeu solo',survival:'Mort subite   /   Défi',practice:'Répétition   /   En boucle'})[mode],modeNames[mode])+'<div class="layout"><div class="stack"><p class="desc">'+mission+'</p>'+browse+collection+'<div class="list stack">'+list+'</div>'+pick+'<small>'+(s.id==='freeze'||s.vault?'◎ Sans gratter  ·  Traînée = maintenir':s.local44?'Analyse enregistrée · Fichier local':s.id.startsWith('local-')?'Mix analysé · Pour cette session':'Composition originale')+'</small></div><div class="box stack"><div class="spread"><h3 class="clip">'+safe(s.title)+'</h3><small>'+(tour||studio?'':('Record '+num(records[recordKey(s)]||0)))+'</small></div>'+options+go+'</div></div>',at??actions.length-1,'<span class="hint">'+dot(2)+dot(3)+' Régler</span><span class="hint"><span class="key">Start</span> Jouer</span>')
+ shell(title(({tour:'Roguelike   /   Une vie · Quatre dates',arcade:'Concert libre   /   Jeu solo',practice:'Répétition   /   En boucle'})[mode],modeNames[mode])+'<div class="layout"><div class="stack"><p class="desc">'+mission+'</p>'+browse+collection+'<div class="list stack">'+list+'</div>'+pick+'<small>'+(s.id==='freeze'||s.vault?'◎ Sans gratter  ·  Traînée = maintenir':s.local44?'Analyse enregistrée · Fichier local':s.id.startsWith('local-')?'Mix analysé · Pour cette session':'Composition originale')+'</small></div><div class="box stack"><div class="spread"><h3 class="clip">'+safe(s.title)+'</h3><small>'+(tour||studio?'':('Record '+num(records[recordKey(s)]||0)))+'</small></div>'+options+go+'</div></div>',at??actions.length-1,'<span class="hint">'+dot(2)+dot(3)+' Régler</span><span class="hint"><span class="key">Start</span> Jouer</span>')
 }
 function waiting(text){
  clear('load',()=>{});mount('<div class="backdrop"><div class="dialog box stack"><small>Riffline / Préparation</small><h3>'+safe(text)+'</h3><div class="bar"><i id="load" style="width:5%"></i></div></div></div>')
@@ -253,7 +266,7 @@ function meterFrame(g,t,clock){
 }
 function recap(g,whole=false){
  const p=grade(g,whole),mae=g.times.length?Math.round(g.times.reduce((s,n)=>s+Math.abs(n),0)/g.times.length):null
- return '<div class="summary"><b>'+letter(p)+' · '+p+'/100</b> &nbsp; Accents '+g.accentHits+'/'+g.accentCount+' · Tenues '+g.kept+'/'+g.notes.slice(0,g.idx).filter(n=>n.hold).length+' · Coups en trop '+g.overstrums+(mae===null?'':' · Écart moyen '+mae+' ms')+Drive.summary(g)+'</div>'
+ return '<div class="summary"><b>'+letter(p)+' · '+p+'/100</b> &nbsp; Accents '+g.accentHits+'/'+g.accentCount+' · Tenues '+g.kept+'/'+g.notes.slice(0,g.idx).filter(n=>n.hold).length+' · Coups en trop '+g.overstrums+(mae===null?'':' · Écart moyen '+mae+' ms')+Drive.summary(g)+Feel52.summary(g)+'</div>'
 }
 function breakdown(g){
  return '<div class="breakdown">'+g.sections.filter(s=>s.possible).map(s=>{
@@ -300,8 +313,8 @@ const themeNames={inferno:['BRAISES','INCENDIE','ÉRUPTION'],volt:['ÉTINCELLE',
 async function launch(s,lessonSong=false){
  waiting('Installation de la scène')
  try{
- const playCfg=mode==='arena'?Arena.state().config:mode==='overdrive'?Rush.config():cfg
- const song=await playable(s,lessonSong?0:playCfg.role),diff=lessonSong?0:playCfg.diff,role=lessonSong?0:playCfg.role,rate=lessonSong?.85:mode==='practice'?([.7,.85,1][tempo]??1):1,mod=run?.mods[run.at]||0
+ const playCfg=mode==='face52'?Face52.config():mode==='arena'?Arena.state().config:mode==='overdrive'?Rush.config():cfg
+ const song=await playable(s.cartOrigin||s,lessonSong?0:playCfg.role),diff=lessonSong?0:playCfg.diff,role=lessonSong?0:playCfg.role,rate=lessonSong?.85:mode==='practice'?([.7,.85,1][tempo]??1):1,mod=run?.mods[run.at]||0
  let notes=chartOf(song,roleIds[role],diff),from=0,to=song.endAt||song.duration
  if(lessonSong){notes=notes.slice(0,12);to=notes[notes.length-1].t+.68}
  if(mode==='practice'&&section){let piece=partsOf(song)[section-1];from=piece.t;to=Math.min(piece.end,to);notes=notes.filter(n=>n.t>=from&&n.t<to)}
@@ -314,11 +327,21 @@ async function launch(s,lessonSong=false){
  Stage.reset()
  const theme=themeIds[cfg.theme]||song.theme
  session={taps:[],tapped:0,kept:0,dropped:0,lastTap:-Infinity,sustain:null,song,notes,from,to,mod,role,diff,rate,theme,idx:0,score:0,hits:0,combo:0,best:0,perfect:0,mistakes:0,shield:has(1)?3:0,lives:5,times:[],boost:-Infinity,streak:0,beat:-10,loop:1,finished:false,window:([.195,.144,.105][diff]+(has(2)?.03:0))*rate,travel:[3.25,2.55,2.08][diff]*(mod===1?.8:1)*[1.18,1,.84][cfg.speed],strum:lessonSong?true:playCfg.strum}
+ Face52.prep(session)
+ Feel52.arrange(session,mode,Face52.id())
+ notes=session.notes;from=session.from;to=session.to
  session.maxUnits=notes.reduce((v,n)=>v+(n.accent?2:1)+(n.hold?.5:0),0)
- Object.assign(session,Hall.plan(song));if(mode==='season')Season.bind(session);session.pulse=Hall.beatMap(song)
+ Object.assign(session,Hall.plan(song))
+ if(Number.isInteger(session.world52))Face52.goal(session)
+ if(mode==='retro'){
+  Retro.bind(session)
+  session.song=await Retro.process(song,notes)
+ }
+ if(mode==='season')Season.bind(session);session.pulse=Hall.beatMap(song)
  resetMeter(session);Arena.bind(session);Drive.start(session);Rush.bind(session)
+ Legends52.start(session);Partner52.start(session)
  Music.setPublic(session.genre,song.bpm*rate)
- $('songname').textContent=song.title;$('part').textContent=roles[role]+' · '+levels[diff]+' · '+song.bpm+' BPM'+(rate!==1?' · '+Math.round(100*rate)+' %':'')
+ $('songname').textContent=song.title;$('part').textContent=(Feel52.label(session)||roles[role])+' · '+levels[diff]+' · '+song.bpm+' BPM'+(rate!==1?' · '+Math.round(100*rate)+' %':'')
  $('duration').textContent=fmt(Math.round(to-from));$('lanes').innerHTML=colors.map((c,i)=>'<b style="color:'+c+';opacity:'+(i>2+diff?.25:1)+'">'+(unit.includes('USB actif')?labels[i]:'ASDFG'[i])+'</b>').join('')
  $('anthem').textContent=$('feel').textContent='';$('count').textContent='';$('hud').className=mode
  document.documentElement.style.setProperty('--accent',({inferno:'#ff632c',volt:'#60f7ee',neon:'#ff78ed',frost:'#8af3ff'})[theme])
@@ -337,7 +360,7 @@ async function resumeAt(offset,countdown=false){
 }
 function pauseGame(){
  if(page!=='game')return
- Drive.vibrato(false);Music.bend(0);const g=session;if(g.drive)g.drive.bend=0;pausedAt=g.waiting?g.from:Music.pause();cancelAnimationFrame(frameId);showPause()
+ Partner52.clearKeys();Drive.vibrato(false);Music.bend(0);const g=session;if(g.drive)g.drive.bend=0;pausedAt=g.waiting?g.from:Music.pause();cancelAnimationFrame(frameId);showPause()
 }
 function showPause(){
  clear('pause',()=>resumeAt(pausedAt))
@@ -345,7 +368,7 @@ function showPause(){
  dialog('Pause',safe(g.song.title)+' · '+fmt(pausedAt-g.from)+' / '+fmt(g.to-g.from)+statusText(g)+recap(g)+Arena.recapFight(g),
  btn('Reprendre',()=>resumeAt(pausedAt),'cta')+soundcheck(g)+(run||g.fight||mode==='overdrive'?'':btn('Recommencer',()=>launch(g.song,mode==='tutorial')))+
  btn('Réglages et latence',()=>openSettings())+
- btn(g.fight?'Sortir du combat':run?'Quitter la tournée':'Quitter le morceau',()=>{if(g.fight)return Arena.leave();if(run)abandon(showPause);else{Music.stop();mode==='season'?Season.setup():mode==='overdrive'?Rush.setup():mode==='tutorial'?lesson(0):lobby()}}),modeNames[mode])
+ btn(g.kind52==='radio'?Face52.t('Terminer la série','End set'):g.fight?'Sortir du combat':run?'Quitter la tournée':'Quitter le morceau',()=>{if(g.fight)return Arena.leave();if(g.kind52==='radio')return Face52.stopRadio();if(run)abandon(showPause);else{Music.stop();mode==='season'?Season.setup():mode==='overdrive'?Rush.setup():mode==='tutorial'?lesson(0):lobby()}}),modeNames[mode])
 }
 function flash(text,kind=''){
  let e=$('feel');e.textContent=text;e.className=kind;e.animate([{opacity:1,transform:'translateY(5px) scale(.85)'},{opacity:1,transform:'scale(1.08)',offset:.28},{opacity:0,transform:'translateY(-9px)'}],{duration:400,fill:'both'})
@@ -355,6 +378,12 @@ function shout(text){
 }
 function multi(g){return Math.min(4,1+Math.floor(g.combo/8))*(g.boost>songNow(g)?2:1)}
 function miss(g,extra=false){
+ if(!extra&&g.fight&&Fight.rescueNote(g.fight,g.notes[g.idx-1])){
+  const n=g.notes[g.idx-1]
+  measure(g,n,'hit',g.window);Arena.judge(g,n,'hit',false)
+  flash('Corde fantôme','perfect')
+  return
+ }
  measure(g,extra?null:g.notes[g.idx-1],extra?'extra':'miss')
  Arena.judge(g,extra?null:g.notes[g.idx-1],extra?'extra':'miss',false)
  const note=extra?null:g.notes[g.idx-1]
@@ -363,12 +392,12 @@ function miss(g,extra=false){
  penalty(g,extra?'Coup en trop':prepared?'Gratte aussi':note?'Manqué · '+labels[note.l]:'Manqué')
 }
 function penalty(g,message){
+ if(g.kind52==='life'){g.lives=0;g.mistakes++;g.combo=0;return}
  if(g.shield>0){g.shield--;flash('Protégé');return}
  const risk=Drive.state(g)===4?2:1
  if(Drive.forgive(g))return
  g.combo=0;g.mistakes++
  if(mode==='overdrive')Rush.penalty(g,risk)
- if(mode==='survival')g.lives=Math.max(0,g.lives-risk)
  if(run)run.hp=Math.max(0,run.hp-risk*(g.mod===3?10:5))
  flash(message,'bad');Music.fault()
 }
@@ -403,6 +432,7 @@ function settlePick(g,now,force=false){
  if(!p.sealed)stray(g,p.when)
 }
 function fretted(n,played){
+ if(n.tech52==='open'||n.tech52==='solo')return Feel52.fretted(n,played)
  if(!n.lanes)return n.l===played
  // A chord requires the listed buttons. A lower fret may stay down behind a single note.
  return n.lanes.includes(played)&&n.lanes.every(l=>held.has(l))&&
@@ -445,7 +475,7 @@ function strike(lane,lag=0,retry=null){
   // Keep an early USB strum on the closest attack until its fret report
   // arrives. A neighbouring colour in the window cannot steal the stroke.
   if(lane>=5&&i>g.idx&&dist>Math.abs(g.notes[g.idx].t-t)+1e-8)break
-  if(fretted(candidate,played)&&dist<=g.window+1e-8&&(!fingers||candidate.tap&&(!candidate.hopo||g.combo>0&&i===g.idx))&&dist<gap){gap=dist;best=i}
+  if(fretted(candidate,played)&&dist<=g.window*(candidate.tight52?.72:1)+1e-8&&(!fingers||candidate.tap&&(!candidate.hopo||g.combo>0&&i===g.idx))&&dist<gap){gap=dist;best=i}
  }
  if(best<0){
   if(fingers&&g.notes[g.idx].l===played&&Math.abs(g.notes[g.idx].t-t)<=g.window)g.notes[g.idx].prepared=true
@@ -462,6 +492,7 @@ function strike(lane,lag=0,retry=null){
  while(g.idx<best&&!over(g)){g.idx++;miss(g)}
  if(over(g))return finish(false)
  const n=g.notes[g.idx],delta=t-n.t
+ Feel52.played(g,n,played,lane)
  if(n.hold)g.sustain={...n,paid:0,factor:multi(g)}
  if(fingers){g.lastTap=now;g.tapped++}
  if(lane>=5)g.taps.push(1000*delta/g.rate)
@@ -471,15 +502,17 @@ function strike(lane,lag=0,retry=null){
  if(mode==='overdrive'&&Rush.pure()&&!perfect){g.combo=0;g.boost=-Infinity}else g.best=Math.max(++g.combo,g.best)
  const amp=Drive.onHit(g,n,perfect,delta,now)
  if(run)run.hp=Math.min(100,run.hp+(perfect?(has(5)?2.2:1):.45))
- if(mode==='survival'&&g.combo%20===0)g.lives=Math.min(5,g.lives+1)
  let threshold=has(3)?12:20
  if(g.combo&&g.combo%threshold===0){g.boost=now+8*g.rate;shout(themeNames[g.theme][2]+' ×2');respond(g,'cheer',.45,6)}
  if(Hall.levels40?.includes(g.combo))shout(Hall.names40[Hall.rank(g.combo)-1]+' · '+g.combo)
  measure(g,n,'hit',delta);Arena.judge(g,n,'hit',perfect)
  g.score+=Math.round(amp*(perfect?100:65)*(n.accent?2:1)*multi(g)*(has(4)?1.3:1)*(g.fight?.scoreBoost||1)*(g.combo>=8&&Deck.has(g.fight?.r,4)?1.12:1))
  if(g.fx>0&&(n.drop||g.combo&&g.combo%8===0))Career.flare?.(n.drop||g.combo%20===0)
- window.Foundry?.hit(n);window.Players?.strike(n);for(const l of n.lanes||[n.l])Stage.hit(l,perfect?1:.6,g.combo)
- flash(n.hold?'Maintiens !':perfect&&n.accent&&Math.abs(delta)<=.035*g.rate?'Critique !':n.lanes?'Accord !':n.accent?'Accent ×2':fingers?'Lié !':perfect?'Parfait':delta<0?'En avance':'En retard',perfect?'perfect':'')
+ window.Foundry?.hit(n);window.Players?.strike(n);for(const l of n.lanes||[n.tech52==='solo'?played:n.l])Stage.hit(l,perfect?1:.6,g.combo)
+ if(g.chaos===3&&n.accent)g.score+=perfect?100:0
+ Partner52.hit(g,n,t)
+ flash(Feel52.hit(g,n,perfect)||(n.hold?'Maintiens !':perfect&&n.accent&&Math.abs(delta)<=.035*g.rate?'Critique !':n.lanes?'Accord !':n.accent?'Accent ×2':fingers?'Lié !':perfect?'Parfait':delta<0?'En avance':'En retard'),perfect?'perfect':'')
+ Legends52.hit(g,n,t,played)
  if(!g.song.dynamic&&(mode==='tutorial'||mode==='practice'))Music.sfx('hit')
 }
 function textAt(id,text){if(page==='game'&&Lang.english()&&typeof text==='string'&&id!=='songname')text=Lang.text(text);let e=$(id);if(e.textContent!==String(text))e.textContent=text}
@@ -490,12 +523,15 @@ function frame(){
  if(g.waiting&&clock>=g.waiting){g.waiting=0;Music.play(g.song,g.from,g.rate);t=g.from}
  Drive.clock(g,t);if(mode==='overdrive')Rush.frame(g,t)
  let playT=t-cfg.audio*.001*g.rate,visualT=playT+cfg.visual*.001*g.rate
+ Feel52.tick(g,playT)
  if(g.sustain)holdTick(g,playT,!held.has(g.sustain.l)&&clock>(g.grace||0))
  let visualIndex=g.idx
  while(visualIndex<g.notes.length&&g.notes[visualIndex].t<playT-g.window)visualIndex++
  let current=g.notes[visualIndex],dt=current?current.t-visualT:Infinity
  let hint=g.sustain?'MAINTIENS · '+labels[g.sustain.l]:dt>.86?'':!g.strum?(current?.hold?'APPUIE ET TIENS':current?.accent?'ACCENT ×2':'APPUIE'):current?.hopo&&current.tap&&!g.combo?'↓  RELANCE':current?.tap?'◎  SANS GRATTER':current?.hold?'↓  GRATTE ET TIENS':current?.accent?'↓  ACCENT ×2':'↓  GRATTE'
  if(!g.sustain&&dt<=.86&&current?.lanes)hint=(g.strum?'↓  ':'')+current.lanes.map(l=>labels[l]).join(' + ').toUpperCase()
+ hint=Feel52.hint(g,current,dt)||hint
+ if(g.kind52==='memory')hint=''
  const cue=instruments[(g.sustain||current)?.event]
  textAt('gesture',hint&&cue&&mode==='practice'?hint+'  ·  '+cue.toUpperCase():hint)
  let estimate=timing(g)
@@ -504,7 +540,7 @@ function frame(){
  if(page!=='game'||g.finished)return
  expire(g,playT-(inputDelay+splitReport)*g.rate)
  if(over(g))return finish(false)
- if((mode==='practice'&&section||mode==='overdrive'||g.song.endAt)&&t>=g.to&&!g.cut){g.cut=performance.now();Music.pause()}
+ if((mode==='practice'&&section||mode==='overdrive'||mode==='face52'||g.song.endAt)&&t>=g.to&&!g.cut){g.cut=performance.now();Music.pause()}
   if(t>=g.to+Math.max(.34,(cfg.audio/1000+.43)*g.rate)){
  if(mode==='practice'){
  const last=grade(g,true)
@@ -519,21 +555,25 @@ function frame(){
  const streak=Hall.live(g,boost);Career.live(g)
  const [beatOffset,beatStrength]=g.pulse(visualT)
  const clash=g.fight?Rivals.state(g.fight,g,visualT):null
- Stage.draw({...Drive.update(g,t),classicTrack:cfg.trackStyle===1,axe:g.look.axe,bossEffect:g.fight?.effect||'',songId:g.song.id,duration:g.song.duration,profile:g.profile,streak,beatOffset,beatStrength,house:g.house,genre:g.genre,fx:g.fx,deck:g.duos||0,trail:mode==='tutorial'?0:g.look.trail,combat:Arena.scene(g),drop,crowd:g.crowd,rating:g.possible?grade(g):50,sustain:g.sustain,time:visualT,clock:clock*.001,notes:g.notes,idx:visualIndex,held,combo:g.combo,energy:Music.energy(g.song,t),theme:g.theme,clash,cleared:g.fight?.counterWave,speed:Rivals.speed(g,visualT,clash),lanes:3+g.diff,playing:true,boost,mode:mode==='practice'&&g.song.id==='freeze'&&section===3?'arcade':mode,venue:run?.at||0,bpm:g.song.bpm,difficulty:g.diff,section:Math.max(0,(g.song.cues||[0]).filter(x=>x<=t).length-1)})
+ Stage.draw({...Drive.update(g,t),world52:g.world52,oneLife52:g.kind52==='life',show52:g.show52,diamond52:g.diamond52,vine52:g.vine52,from52:g.from,to52:g.to,pet52:g.pet52,celebration52:g.celebration52,cart:g.cart,classicTrack:cfg.trackStyle===1,axe:g.look.axe,bossEffect:g.fight?.effect||'',songId:g.song.id,duration:g.song.duration,profile:g.profile,streak,beatOffset,beatStrength,house:g.house,genre:g.genre,fx:g.fx,deck:g.duos||0,trail:mode==='tutorial'?0:g.look.trail,combat:Arena.scene(g),drop,crowd:g.crowd,rating:g.possible?grade(g):50,sustain:g.sustain,time:visualT,clock:clock*.001,notes:g.kind52==='memory'?[]:g.notes,idx:g.kind52==='memory'?0:visualIndex,held,combo:g.combo,energy:Music.energy(g.song,t),theme:g.theme,clash,cleared:g.fight?.counterWave,speed:Rivals.speed(g,visualT,clash),lanes:3+g.diff,playing:true,boost,mode:mode==='practice'&&g.song.id==='freeze'&&section===3?'arcade':mode,venue:run?.at||0,bpm:g.song.bpm,difficulty:g.diff,section:Math.max(0,(g.song.cues||[0]).filter(x=>x<=t).length-1)})
+ Partner52.frame(g,playT,visualT);Legends52.frame(g,t)
  textAt('cur',fmt(t-g.from));$('progress').style.width=(100*clamp((t-g.from)/(g.to-g.from),0,1))+'%'
  textAt('score',num(g.score));textAt('acc',g.idx?percent+' %':'— %');textAt('multi','×'+multi(g));textAt('combo',g.combo)
- hud.classList.toggle('boost',boost);if(!g.fight)hud.classList.toggle('danger',mode==='survival'&&g.lives<=2||!!run&&run.hp<25)
+ hud.classList.toggle('boost',boost);if(!g.fight)hud.classList.toggle('danger',g.kind52==='life'&&g.combo>=25||!!run&&run.hp<25)
  const threshold=has(3)?12:20
  $('bar').style.width=(boost?(g.boost-t)/g.rate*12.5:(g.combo%threshold)*100/threshold)+'%'
  textAt('gauge',boost?'Bonus · '+Math.ceil((g.boost-t)/g.rate)+' s':'Bonus dans '+(threshold-g.combo%threshold))
- textAt('mission',mode==='season'?Season.mission(g):mode==='overdrive'?Rush.mission(g,t):run?venues[run.at]+'   /   Public '+Math.ceil(run.hp)+' %'+(g.shield?'  ◇ '+g.shield:''):mode==='survival'?'♥ '.repeat(g.lives)+'♡ '.repeat(5-g.lives):mode==='practice'?'Boucle '+g.loop+' · '+Math.round(g.rate*100)+' %'+(g.lastGrade!=null?' · Préc. '+g.lastGrade+'/100':''):mode==='tutorial'?'Tiens la couleur et gratte':Hall.halls[g.house]+'  /  '+(g.song.sections?.[Math.max(0,g.song.cues.filter(x=>x<=t).length-1)]||'Arcade'))
+ textAt('mission',mode==='face52'?Face52.mission(g):mode==='season'?Season.mission(g):mode==='overdrive'?Rush.mission(g,t):run?venues[run.at]+'   /   Public '+Math.ceil(run.hp)+' %'+(g.shield?'  ◇ '+g.shield:''):mode==='practice'?'Boucle '+g.loop+' · '+Math.round(g.rate*100)+' %'+(g.lastGrade!=null?' · Préc. '+g.lastGrade+'/100':''):mode==='tutorial'?'Tiens la couleur et gratte':(g.cart?CartWorlds.worlds[g.cart.venue][Lang.english()?1:0]:(Show52.venues[g.show52]?.name||Hall.halls[g.house]))+'  /  '+(g.song.sections?.[Math.max(0,g.song.cues.filter(x=>x<=t).length-1)]||'Arcade'))
  Arena.tick(g,visualT,clash);frameId=requestAnimationFrame(frame)
 }
 function finish(won){
  const g=session;if(!g||g.finished)return
+ if(mode==='face52')won=Face52.win(g,won)
  g.finished=true;cancelAnimationFrame(frameId);Music.stop();Music.sfx(won?'win':'fail')
  Shop.earn(g,g.fight?g.fight.ko&&g.fight.hp>0:won)
+ Legends52.complete(g,g.fight?g.fight.ko&&g.fight.hp>0:won)
  Season.earn(g,won)
+ if(mode==='face52')return Face52.result(g,won)
  if(mode==='overdrive')return Rush.result(g,won)
  if(g.fight)return Arena.result(g)
  if(run)run.total+=g.score
@@ -542,12 +582,17 @@ function finish(won){
  let key=run?'tour.'+cfg.diff+'.'+cfg.role:recordKey(g.song),score=run?run.total:g.score,newBest=score>(records[key]||0)
  if(newBest&&mode!=='tutorial'){records[key]=score;save('records',records)}
  if(mode==='season'){g.careerBonus=Career.earn(g,won);return Season.result(g)}
- let onward=run&&won&&run.at<3,training=mode==='tutorial',result=!won?'Rideau !':training?(percent>=65?'Bien joué !':'Encore un essai ?'):run?(onward?'Concert réussi':'Tournée réussie !'):mode==='survival'?'Tu as survécu !':'Fin du concert'
- clear('result',onward?reward:()=>home(mode==='survival'?2:modeKeys.indexOf(mode)))
+ let onward=run&&won&&run.at<3,training=mode==='tutorial',result=!won?'Rideau !':training?(percent>=65?'Bien joué !':'Encore un essai ?'):run?(onward?'Concert réussi':'Tournée réussie !'):'Fin du concert'
+ const prize=training?'':Career.ribbon(Career.earn(g,won))
+ const concertMode=mode
+ function drawResult(){
+ mode=concertMode
+ clear('result',onward?reward:()=>home(modeKeys.indexOf(mode)))
  let primary=onward?btn('Choisir un bonus',reward,'cta'):training?btn('Passer en arcade',()=>{mode='arcade';cfg.diff=0;cfg.strum=true;saveCfg();lobby()},'cta'):run?btn('Nouvelle tournée',newRun,'cta'):btn('Rejouer',()=>launch(g.song),'cta')
- let prize=training?'':Career.ribbon(Career.earn(g,won))
  let stats=[['Notes',g.hits+' / '+g.notes.length],['Réussite',percent+' %'],['Parfaites',g.perfect],['Série max.',g.best]]
- shell('<div class="result">'+title(modeNames[mode]+' / '+safe(g.song.title),result)+'<div class="spread"><div><div class="big">'+num(score)+'</div><small class="hot">'+(run?'Points de tournée':'Points')+(newBest&&!training?' · Nouveau record':'')+'</small></div><div class="rating">'+rank+'</div></div><div class="stats">'+stats.map(([k,v])=>'<div class="stat"><small>'+k+'</small><strong>'+v+'</strong></div>').join('')+'</div><p>'+(g.times.length?'Écart médian des notes réussies : '+signed(Math.round(median(g.times)))+' · ':'')+g.mistakes+' erreur(s) '+Shop.payout(g)+'</p>'+recap(g,true)+breakdown(g)+prize+'<div class="actions">'+primary+(onward?'':btn(training?'Refaire le tuto':'Changer de titre',()=>training?lesson(0):lobby())+btn('Accueil',()=>home()))+'</div></div>'+(won&&!training?Career.victory(g.look):''))
+ shell('<div class="result">'+title(modeNames[mode]+' / '+safe(g.song.title),result)+'<div class="spread"><div><div class="big">'+num(score)+'</div><small class="hot">'+(run?'Points de tournée':'Points')+(newBest&&!training?' · Nouveau record':'')+'</small></div><div class="rating">'+rank+'</div></div><div class="stats">'+stats.map(([k,v])=>'<div class="stat"><small>'+k+'</small><strong>'+v+'</strong></div>').join('')+'</div><p>'+(g.times.length?'Écart médian des notes réussies : '+signed(Math.round(median(g.times)))+' · ':'')+g.mistakes+' erreur(s) '+Shop.payout(g)+'</p>'+recap(g,true)+breakdown(g)+prize+'<div class="actions">'+primary+(g.take52&&g.hits&&!run?btn(Face52.t('Souvenir','Highlight'),()=>Legends52.souvenir(g,drawResult)):'')+(onward?'':btn(training?'Refaire le tuto':'Changer de titre',()=>training?lesson(0):lobby())+btn('Accueil',()=>home()))+'</div></div>'+(won&&!training?Career.victory(g.look):''))
+ }
+ drawResult()
 }
 let checkAudio=null,checkVision=null
 const impactBeat=120/testSong.bpm
@@ -602,6 +647,7 @@ function guideResult(c){
 }
 
 function openSettings(){
+ if(page==='face52Replay')Legends52.pauseReplay(true)
  if(page==="crateBatch")return
  if(cal)endCal()
  if(!['settings','cal','learn'].includes(page))fromSettings=page
@@ -610,6 +656,8 @@ function openSettings(){
 function closeSettings(){
  if(cal)endCal()
  if(fromSettings==='home')Frontstage.restore()
+ else if(fromSettings.startsWith('face52'))Face52.restore()
+ else if(fromSettings==='feel52')Feel52.restore()
  else if(fromSettings==='crates')Crates.panel()
  else if(fromSettings.startsWith('season'))Season.restore()
  else if(fromSettings.startsWith('pieces'))Pieces.restore()
@@ -681,7 +729,7 @@ let lessonIndex=0,lessonLock=false
 function lesson(step){
  clear('lesson',()=>step?lesson(step-1):home(4));tutorialStep=step;lessonIndex=0;lessonLock=false
  const titleText=['Les cinq couleurs','Le médiator','En rythme'][step],desc=['Appuie sur chaque couleur dans l’ordre indiqué, de gauche à droite. Au clavier, utilise A S D F G.','Tiens la couleur allumée et gratte une fois. Recommence pour les trois notes. Au clavier, tiens la lettre et appuie sur Espace.','Sur la piste, tiens la bonne couleur et gratte quand la note arrive dans l’anneau. Tiens les notes avec traînée. Sur un anneau blanc, change de couleur sans gratter. Tu vas jouer douze notes au ralenti.'][step]
- shell('<div class="stack center">'+title('Tutoriel · 0'+(step+1)+' / 03',titleText)+'<p>'+desc+'</p><div class="frets">'+colors.map((c,i)=>'<div id="fret'+i+'" style="--color:'+c+'">'+('ASDFG'[i])+'</div>').join('')+'</div><h3 id="lesson">'+(step===2?'Objectif · 8 notes sur 12':'')+'</h3><div class="actions">'+btn(step===2?'Jouer le riff':'Passer cette étape',()=>{if(step===2)launch(Music.catalog[0],true);else lesson(step+1)},step===2?'cta':'btn')+'</div></div>')
+ shell('<div class="stack center">'+title('Tutoriel · 0'+(step+1)+' / 03',titleText)+'<p>'+desc+'</p><div class="frets">'+colors.map((c,i)=>'<div id="fret'+i+'" style="--color:'+c+'">'+('ASDFG'[i])+'</div>').join('')+'</div><h3 id="lesson">'+(step===2?'Objectif · 8 notes sur 12':'')+'</h3><div class="actions">'+btn(step===2?'Jouer le riff':'Passer cette étape',()=>{if(step===2)launch(Music.catalog[0],true);else lesson(step+1)},step===2?'cta':'btn')+btn('Gestes avancés',()=>Feel52.guide(()=>lesson(step)))+'</div></div>')
  if(step<2)lessonDraw()
 }
 function lessonDraw(){
@@ -744,8 +792,8 @@ function kramer(mask,ms=0){
  if(down&16&&!cfg.binding.includes(16))startKey()
 }
 function button(k,on){if(learn>=0&&on){mapButton(k,true);return}let i=cfg.hid.indexOf(k);if(i>=0)press(i,on)}
-function startKey(){if(cal)return;if(page==='seasonSetup')return Season.start();if(page==='pieces')return Pieces.apply();if(page==='locker')return Locker.apply();if(page==='market')return Shop.shortcuts();if(page==='game')pauseGame();else if(page==='ready')playImpact();else if(page==='lobby'||page==='arenaSetup'||page==='rushSetup'){
-  if(page==='lobby'&&active[focus]?.classList.contains('pick'))activate()
+function startKey(){if(cal)return;if(page==='face52Setup'){highlight(active.length-1);activate();return}if(page==='seasonSetup')return Season.start();if(page==='pieces')return Pieces.apply();if(page==='locker')return Locker.apply();if(page==='market')return Shop.shortcuts();if(page==='game')pauseGame();else if(page==='ready')playImpact();else if(page==='lobby'||page==='arenaSetup'||page==='rushSetup'){
+  if(page==='lobby'&&mode!=='retro'&&active[focus]?.classList.contains('pick'))activate()
   highlight(active.length-1);activate()
  }else if(page==='pause'||page==='settings'||page==='cal')back();else activate()}
 function press(i,on,lag=0){
@@ -777,7 +825,7 @@ function press(i,on,lag=0){
  if(page==='wardrobe'&&i===4){Career.orange();return}
  if(page==='caches33'&&[2,3,4].includes(i)){Career.flip(i===2?-1:1);return}
  if(page==='bench'&&i===4){Career.mixAxe();return}
- if(i===4&&['shelf','arenaRoad','lobby','arenaSetup','rushSetup'].includes(page)){Audition.toggle();return}
+ if(i===4&&['shelf','arenaRoad','lobby','arenaSetup','rushSetup','face52Setup'].includes(page)){Audition.toggle();return}
  if(page==='shelfAlbum'&&i===4){Shelf.fav(focus);return}
  if(i>=5){highlight(focus+(i===5?-1:1),true);Music.sfx('click')}
  else if(i===0)activate()
@@ -792,6 +840,7 @@ function keys(e){
  if(Shelf.key(e))return
  if(e.metaKey||e.altKey||e.ctrlKey)return
  const k=e.key.toUpperCase(),down=e.type==='keydown'
+ if(page==='game'&&session?.kind52==='coop'&&Partner52.key(e.code==='Semicolon'?';':k,down,e.repeat)){e.preventDefault();return}
  if(page==='game'&&['U','I','V'].includes(k)){e.preventDefault();if(k==='V')Drive.vibrato(down);else if(down&&!e.repeat)Drive.fire(+(k==='I'));return}
  if(page.startsWith('season')&&down&&!e.repeat&&Season.key(k)){e.preventDefault();return}
  if(page==='pieces'&&down&&Pieces.key(k,e.repeat)){e.preventDefault();return}
@@ -818,7 +867,7 @@ function keys(e){
 }
 onkeyup=onkeydown=keys
 window.onfocus=()=>Audition.sleep(false)
-window.suspendGame=()=>{Drive.vibrato(false);if(page==='game')pauseGame();held.clear();prev=0}
+window.suspendGame=()=>{window.Partner52?.clearKeys();window.Legends52?.pauseReplay(true);Drive.vibrato(false);if(page==='game')pauseGame();held.clear();prev=0}
 onblur=()=>{Audition.sleep(true);window.suspendGame();if(cal){const guided=cal.guide;endCal();if(guided)soundcheckIntro();else settings()}}
 function impactReady(){
  mode='practice';section=3;selected=0;tempo=2

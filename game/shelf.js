@@ -109,7 +109,7 @@ function detail(at=0){
  clear('shelfAlbum',back);document.body.classList.add('shelf')
  const table=list.map((s,j)=>{
   const i=songs().findIndex(t=>t.id===s.id),fav=favorites.has(s.id)
-  return btn('<small>'+(String(j+1).padStart(2,'0'))+'</small><div class="songtext"><b>'+safe(s.title)+'</b><small>'+safe(s.style)+'   /   '+s.bpm+' BPM</small></div><span>'+fmt(Math.round(s.duration))+'</span><span class="starKey '+(fav?'gold':'')+'" title="Favori" data-star="'+j+'">'+icon('star')+'</span>',()=>{trackAt=j;callback(i)},'albumRow',Audition.tag(s))
+  return btn('<small>'+(String(j+1).padStart(2,'0'))+'</small><div class="songtext"><b>'+safe(s.title)+'</b><small>'+safe(s.style)+'   /   '+s.bpm+' BPM'+Legends52.mark(s)+'</small></div><span>'+fmt(Math.round(s.duration))+'</span><span class="starKey '+(fav?'gold':'')+'" title="Favori" data-star="'+j+'">'+icon('star')+'</span>',()=>{trackAt=j;callback(i)},'albumRow',Audition.tag(s))
  }).join('')
  focusReturn=()=>detail(at)
  const left='<div class="albumHero">'+art(first)+'<div><small>'+prefix(first)+metaLabel(first,openGroup)+'</small><h2>'+safe(album(first))+'</h2><p>'+safe(genre(first))+' · '+list.length+' titre'+(list.length>1?'s':'')+'</p></div></div>'

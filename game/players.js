@@ -717,9 +717,12 @@ function rigPlayer(view,idx,pixel){
   const b=s.beat,t=s.time,a=pose||signature
   const phr=b*tau,rock=a===2,flow=a===1
   const hit=s.punch??s.hit,force=hit*(s.accent?1:.77),breath=.5+.5*sin(phr*.25-.75)
-  const bend=(rock?.065:flow?.051:.035)*sin(phr*.5+idx*.7)+.013*sin(phr)+force*.015
+  const event=s.event52
+  const bend=(rock?.065:flow?.051:.035)*sin(phr*.5+idx*.7)+.013*sin(phr)+force*.015+
+   (event?.salute||0)*.059-(event?.miss||0)*.068+(event?.finish||0)*.074-(event?.cast||0)*.061
   const flick=(s.tap?.09:s.hold?.29:1)*(s.swing*(rock?.61:.51)+.079*cos(phr))+(s.hold?.055*sin(t*26):0)
-  const nod=sin(phr-.51)*(rock?.144:.072)+sin(phr*.5)*.038+force*.069
+  const nod=sin(phr-.51)*(rock?.144:.072)+sin(phr*.5)*.038+force*.069+
+   (event?.shake||0)*.139+(event?.answer||0)*.09-(event?.finish||0)*.041
   const singPower=Math.min(1,.035+.13*breath+.65*force+.23*Math.max(0,cos(phr-.42))+(s.hold?.3:0))
   const bow=idx===27?sin(phr*.25)*4:idx===9?sin(phr*.31)*8:idx===13?sin(phr*.34)*5:idx===21?sin(phr*.43)*6:0
   c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,width,height)
@@ -803,7 +806,7 @@ function rigPlayer(view,idx,pixel){
    c.restore()
   }else if(cutGuitar){piece(cutGuitar,true);piece(tuner,true)}
   if(!+gear.axe){strings(rx,ry,rw,false);strings(lx,ly,lw,true)}
-  const travel=rw*flick*(traced?1.08:1)
+  const travel=rw*(flick*(traced?1.08:1)-.8*(event?.cast||0))
   strum(-travel*sin(axis),travel*cos(axis),flick*.72,pick)
   const slide=(s.fret-2)*lw*(a===3?.28:.21)+lw*.047*sin(phr)+(s.hold?.9*sin(t*28):0)
   const hammer=s.tap?force*lw*.29:0
@@ -931,11 +934,13 @@ function attach(){
   // the performer's head. At 120 BPM, peak compression is ~53 ms in.
   state.punch=1.58*(1-Math.exp(-age*33))*Math.exp(-age*7)*(reduce?.23:1)
   state.accent=!!note.accent
+  state.event52=game?Cast52.moment(game,t,reduce):null
   if(render)render(state,pose)
   if(window.Signatures&&state.level){
    for(let i=0;i<2;i++){
     const g=ctx[i];g.clearRect(0,0,320,400);state.side=i?'front':'back'
-    g.save();const h=Encore.table[idx]?.head??-1;if(h>=0)castFX(g,h,state);else Signatures.draw(g,Encore.model(idx),state);g.restore()
+    g.save();const h=Encore.table[idx]?.head??-1;if(Encore.table[idx]?.cast!=null)Cast52.fx(g,Encore.table[idx].cast,state);else if(Encore.table[idx]?.cart!=null)Cart.fx(g,idx,state);else if(h>=0)castFX(g,h,state);else Signatures.draw(g,Encore.model(idx),state);g.restore()
+    if(i===1&&state.event52&&!window.Stage?.stageGL?.())Cast52.throwPick(g,state.event52)
    }
   }
  }

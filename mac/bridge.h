@@ -70,11 +70,43 @@ static void receiveKramer(UInt16 mask,const UInt8 *data) {
         if (hasAxes) emitJS(@"kramerAxes", @[rawAxes]);
     });
 }
+static int kramerSecondMask = -1;
+static void notifySecond(int status) {
+    if (status == KramerWaiting) return;
+    dispatch_async(dispatch_get_main_queue(), ^{
+        if (kramerSecondMask == -1) return;
+        kramerSecondMask = -1;
+        [devices removeObjectForKey:@"Kramer2"];
+        emitJS(@"kramerSecond", @[@0,@0]);
+        refresh();
+    });
+}
+static void readSecond(UInt16 mask, const UInt8 *axes) {
+    uint64_t ms = clock_gettime_nsec_np(CLOCK_REALTIME) / 1000000;
+    dispatch_async(dispatch_get_main_queue(), ^{
+        if (kramerSecondMask == mask) return;
+        if (kramerSecondMask == -1) {
+            devices[@"Kramer2"] = @"J2 · Kramer USB actif";
+            refresh();
+        }
+        kramerSecondMask = mask;
+        if (!canPlay()) return;
+        NSString *js = [NSString stringWithFormat:
+            @"window.kramerSecond?.(%u, Date.now()-%llu)",(unsigned)mask,(unsigned long long)ms];
+        [web evaluateJavaScript:js completionHandler:nil];
+    });
+}
 static void listenKramer(void) {
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INTERACTIVE, 0), ^{
         for (;;) {
+            @autoreleasepool { notifySecond(readKramer(1, notifySecond, readSecond)); }
+            usleep(850000);
+        }
+    });
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INTERACTIVE, 0), ^{
+        for (;;) {
             @autoreleasepool {
-                int result = readKramer(connectedKramer, receiveKramer);
+                int result = readKramer(0, connectedKramer, receiveKramer);
                 connectedKramer(result);
             }
             usleep(650000);

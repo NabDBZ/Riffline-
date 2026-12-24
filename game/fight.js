@@ -2,6 +2,14 @@
 window.Fight=(()=>{
 'use strict'
 const relics={
+ fang52:['Médiator vampire','Six parfaites de suite rendent 3 PV, jusqu’à 24 PV par concert.','heart','#be80ff'],
+ string52:['Corde fantôme','Sauve la première note manquée de chaque refrain ou section.','shield','#87efff'],
+ core52:['Réacteur nucléaire','Tous les 100 coups de série, retire 12 % des PV maximum du boss.','fire','#ffb638'],
+ cursed52:['Cassette maudite','Dégâts infligés et reçus doublés.','disc','#ff3551'],
+ sun52:['Batterie solaire','Une tenue réussie charge 18 points de décharge.','bolt','#f6c351'],
+ vine52:['Guitare symbiotique','Évolue à chaque victoire et ajoute 5 % de dégâts par stade.','star','#66ff9f'],
+ pogo52:['Cœur de Pogo','Ranime avec 32 PV une fois par tournée.','heart','#ff779e'],
+ time52:['Paradoxe temporel','Six parfaites de suite élargissent la fenêtre de 22 ms pendant 5 secondes.','time','#82fff5'],
  drive:['Fuzz solaire','Drive sur le mix dès 4 notes. Les accents font 35 % de dégâts en plus.','fire','#ff804e'],
  width:['Double ampli','Stéréo élargie dès 4 notes. Les frappes parfaites chargent deux fois plus vite.','sound','#60eaff'],
  echo:['Écho fantôme','Écho au tempo dès 4 notes. Chaque 8e note de série frappe en double.','time','#c095ff'],
@@ -78,7 +86,15 @@ function start(kind,config,foe=0,seed=Math.floor(Math.random()*4294967296)){
 function choose(r,library,preferred=''){
  const family=s=>s.artist+'|'+s.title.split(' (')[0].toLowerCase()
  const used=new Set(library.filter(s=>r.played.includes(s.id)).map(family))
- const eligible=library.filter(s=>!used.has(family(s)))
+ // Small libraries can finish ten shows. Recycle only when all songs have
+ // played, oldest first, without erasing the tour history or saved choices.
+ let eligible=library.filter(s=>!used.has(family(s)))
+ if(!eligible.length&&library.length){
+  const age=new Map(r.played.map((id,i)=>[id,i]))
+  eligible=library.slice().sort((a,b)=>(age.get(a.id)??-1)-(age.get(b.id)??-1))
+  if(eligible.length>1)eligible=eligible.filter(s=>s.id!==r.played.at(-1))
+  eligible=eligible.slice(0,3)
+ }
  const ids=new Map(eligible.map(s=>[s.id,s]))
  const picks=r.picks.filter(i=>ids.has(i))
  if(preferred&&ids.has(preferred)&&!picks.includes(preferred))picks[Math.min(picks.length,2)]=preferred
@@ -93,15 +109,23 @@ function choose(r,library,preferred=''){
  r.picks=picks
  return picks
 }
+const relics52=Object.keys(relics).filter(k=>k.endsWith('52'))
+function remember(r){
+ r.shown52=[...new Set([...(r.shown52||[]),...r.loot.filter(k=>relics52.includes(k))])]
+ return r.loot
+}
 function loot(r){
  if(r.loot.length)return r.loot
  const free=k=>!has(r,k)
  const pedals=deal(r,['drive','echo','width'].filter(free))
- const defensive=deal(r,['heart','shield','flex','armor','life','surge','rescue','cloak','vest','ice','vampire'].filter(free))
- const attack=deal(r,['critical','charge','finish','score','parry','ampoule','anvil','flame','riff','spark','cadence','impact','nuke','mic','infernal','talon','twin'].filter(free))
- const pool=[pedals.shift(),attack.shift(),r.hp<=40?'battery':defensive.shift(),...attack,...defensive,'battery'].filter(Boolean)
+ const defensive=deal(r,['fang52','string52','pogo52','time52','heart','shield','flex','armor','life','surge','rescue','cloak','vest','ice','vampire'].filter(free))
+ const attack=deal(r,['core52','cursed52','sun52','vine52','critical','charge','finish','score','parry','ampoule','anvil','flame','riff','spark','cadence','impact','nuke','mic','infernal','talon','twin'].filter(free))
+ // Guarantee a chance to try every new relic within eight offers even at
+ // low HP. Keep the battery slot and never reroll an existing checkpoint.
+ const fresh=deal(r,relics52.filter(k=>free(k)&&!r.shown52?.includes(k)))[0]
+ const pool=[pedals.shift(),fresh||attack.shift(),r.hp<=40?'battery':defensive.shift(),...attack,...defensive,'battery'].filter(Boolean)
  r.loot=[...new Set(pool)].slice(0,3)
- return r.loot
+ return remember(r)
 }
 // Two redraws per run. Never replace a choice while the user is away.
 function redraw(r){
@@ -111,6 +135,7 @@ function redraw(r){
  if(pool.length<3)return false
  r.loot=pool.slice(0,3)
  if(r.hp<=40&&!excluded.has('battery')&&!r.loot.includes('battery'))r.loot[2]='battery'
+ remember(r)
  r.redraws=(r.redraws||0)+1
  return true
 }
@@ -124,11 +149,43 @@ function equip(r,key){
 const effects=['','','','','','quake','echo','mirror','crystal','sun','matrix','silence']
 const finishers=['Dernière charge','Antidote','Retour direct','Raz-de-marée','Couronne brisée','Faille sismique','Note de verre','Fils coupés','Éclat final','Éclipse totale','Plan effacé','Mur du son']
 const recipes=[
+ ['dawn52','Lever de soleil','sun52','fang52','Chaque tenue complète rend 3 PV.'],
+ ['root52','Racines du temps','vine52','time52','Les attaques en distorsion temporelle infligent 25 % de dégâts en plus.'],
+ ['resonance52','Résonance','string52','core52','Chaque note sauvée ajoute 20 charges.'],
+ ['second52','Seconde chance','cursed52','pogo52','Pogo accorde aussi deux boucliers en te ranimant.'],
  ['eclipse','Éclipse polaire','ice','infernal','Gèle une riposte supplémentaire.'],
  ['ignition','Allumage','nuke','drive','Chaque accent inflige 8,5 dégâts de plus.'],
  ['crowdsurf','Ovation','vampire','mic','Chaque palier de 16 notes rend 2 PV.'],
  ['antiphase','Antiphase','cadence','echo','Chaque parade ajoute 11 charges.']
 ]
+const tr={
+ 'Survie 2.0':'Survival 2.0','Reliques':'Relics','Combinaisons':'Combinations','Relique':'Relic','Épuisé':'Spent',
+ 'Dix duels, trois routes entre chaque scène. Forge tes objets, combine 22 cartes et détrône le Roi du silence.':'Ten duels, three paths between shows. Forge gear, combine 22 cards and dethrone the King of Silence.',
+ 'Aucun titre disponible. Importe un morceau pour jouer.':'No songs available. Import a track to play.',
+ 'Équipe les deux reliques pour activer le bonus.':'Equip both relics to activate the bonus.'
+}
+for(const [k,name,info] of [
+ ['fang52','Vampire Pick','Six consecutive perfects restore 3 HP, up to 24 HP per show.'],
+ ['string52','Ghost String','Protects your first missed note in each section.'],
+ ['core52','Nuclear Reactor','Every 100-hit streak removes 12% of the boss’s maximum HP.'],
+ ['cursed52','Cursed Tape','Deal and take double damage.'],
+ ['sun52','Solar Battery','A completed hold grants 18 energy.'],
+ ['vine52','Symbiotic Guitar','Evolves after each victory, adding 5% damage per stage.'],
+ ['pogo52','Pogo’s Heart','Revive with 32 HP once per tour.'],
+ ['time52','Time Paradox','Six consecutive perfects widen your timing window by 22 ms for 5 seconds.']
+]){tr[relics[k][0]]=name;tr[relics[k][1]]=info}
+for(const [id,name,info] of [
+ ['dawn52','Sunrise','Each completed hold restores 3 HP.'],
+ ['root52','Roots of Time','Deal 25% more damage during the time warp.'],
+ ['resonance52','Resonance','Each protected note grants 20 energy.'],
+ ['second52','Second Chance','Pogo also grants two shields on revival.']
+]){const row=recipes.find(a=>a[0]===id);tr[row[1]]=name;tr[row[4]]=info}
+function partner(r,k){
+ const row=recipes.find(([id,,x,y])=>id.endsWith('52')&&(k===x||k===y))
+ if(!row)return ''
+ const other=row[2]===k?row[3]:row[2]
+ return '<small style="color:'+relics[other][3]+'">'+(has(r,other)?'✓ ':'+ ')+ '<span>'+relics[other][0]+'</span></small>'
+}
 const discover=r=>recipes.filter(([key,title,x,y])=>has(r,x)&&has(r,y)).map(([key])=>key)
 const forgePower=r=>Object.values(r.forge||{}).reduce((n,v)=>n+v*.04,0)+(r.links?.length||0)*.1
 // A forge level raises strike power for every item. The new seven also
@@ -140,6 +197,7 @@ function refine(r){
   vampire:20+10*level('vampire')}
 }
 function itemInfo(r,k){
+ if(k==='pogo52'&&r.pogoSaved)return 'Épuisé'
  if(!r.forge?.[k])return relics[k][1]
  const a=refine(r)
  return ({
@@ -247,6 +305,7 @@ function begin(r,notes,boon='',opt={}){
   scoreBoost:(has(r,'score')?1.3:1)*(boon==='glory'?1.35:1),miss:Math.min(9,(danger?264:218)/notes.length),
   wave:0,waves:phrases,base,counters:0,counterAt:-Infinity,blocks:0,bursts:0,shield:has(r,'shield')?3:0,encore:0,encoreBest:0,heals:0,revived:r.revived,ko:false,phase:1}
  b.refined=refine(r)
+ b.tempoStreak=0;b.distortEnd=-1;b.savedSections=new Set();b.fangHP=0;b.pogoSaved=!!r.pogoSaved
  b.vamp=0;b.fire=0;b.burn=0;b.shards=0;b.ice=b.refined.ice;b.effect='';b.silent=false;b.finishName=finishers[boss]
  b.damageMultiplier=1+forgePower(r)
  b.secrets=discover(r)
@@ -265,14 +324,21 @@ function hurt(b,amount,f){
  if(b.shield){b.shield--;f('block',.4,'Bouclier');return}
  if(has(b.r,'rescue')&&b.hp<35)amount*=.7
  if(Deck.has(b.r,6))amount*=.82
- b.hp=Math.max(0,b.hp-amount*(b.driveRisk??1))
+ amount*=(b.driveRisk??1)*(has(b.r,'cursed52')?2:1)
+ b.hp=Math.max(0,b.hp-amount)
  if(!b.hp&&Deck.pair(b.r,6)&&!b.saved){b.saved=true;Deck.heal(b,9);f('block',1,'Minuit +9')}
  else if(!b.hp&&!b.revived&&has(b.r,'surge')){b.hp=25;b.revived=true;f('block',1,'Rappel +25')}
+ else if(!b.hp&&!b.pogoSaved&&has(b.r,'pogo52')){
+  b.hp=32;b.pogoSaved=true
+  if(b.secrets.includes('second52'))b.shield+=2
+  f('block',1,'Pogo +32')
+ }
  else f('miss',Math.min(1,.4+amount*.045),'−'+Math.max(1,Math.round(amount)))
 }
-function dealDamage(b,power,kind,f){
+function dealDamage(b,power,kind,f,pierce=0){
  if(b.ko||b.hp<=0)return
- power*=(b.driveDamage??1)
+ power*=(b.driveDamage??1)*(has(b.r,'cursed52')?2:1)*(has(b.r,'vine52')?1+.05*(b.r.at+1):1)
+ power+=pierce
  b.enemy=Math.max(0,b.enemy-power)
  if(b.enemy<=.000001){b.ko=true;b.enemy=0;b.effect='finish';b.finishAt=typeof Music!=='undefined'?Music.time():0;silence(b,false);f('ko',1,'K.O.');return}
  const phase=b.enemy/b.max<=.29?3:b.enemy/b.max<=.63?2:1
@@ -283,6 +349,14 @@ function dealDamage(b,power,kind,f){
   b.phaseNotes=0
  }
  b.phase=phase;f(kind,kind==='hit'?.38:kind==='crit'?.74:1,title)
+}
+function rescueNote(b,n){
+ if(!n||b.ko||b.hp<=0||!has(b.r,'string52'))return false
+ const which=b.cues52?.filter(t=>n.t>=t).length||0
+ if(b.savedSections.has(which))return false
+ b.savedSections.add(which);b.rescued=n
+ if(b.secrets.includes('resonance52'))b.charge=Math.min(b.capacity,b.charge+20)
+ return true
 }
 function judge(b,g,n,kind,perfect,f){
  const wave=b.waves[b.wave],r=b.r
@@ -296,9 +370,23 @@ function judge(b,g,n,kind,perfect,f){
   return
  }
  if(!wave||b.hp<=0)return
- const good=kind==='hit'
+ // A rescued miss keeps the streak but must not fire the previous
+ // 100-hit milestone again. Resolve the phrase boundary as usual.
+ const protectedNote=b.rescued===n&&!!n
+ b.rescued=null
+ const good=kind==='hit'&&!protectedNote
+ b.tempoStreak=good&&perfect?b.tempoStreak+1:0
+ if(b.tempoStreak&&b.tempoStreak%6===0){
+  if(has(r,'fang52')){
+   const heal=Math.min(b.maxHP-b.hp,24-b.fangHP,3)
+   if(heal>0){b.fangHP+=heal;b.hp+=heal;f('block',.5,'+'+Math.ceil(heal)+' PV')}
+  }
+  if(has(r,'time52'))b.distortEnd=n.t+5
+ }
  if(good){
   let power=(n.accent?2:1)*(perfect?(has(r,'critical')?1.298:1.10):1)
+  if(b.secrets.includes('root52')&&n.t<b.distortEnd)power*=1.25
+  const nuclear=has(r,'core52')&&g.combo>0&&g.combo%100===0
   if(has(r,'infernal')){
    if(b.fire>0){power+=.3;b.fire--}
    if(n.accent)b.fire=b.refined.infernal
@@ -324,7 +412,7 @@ function judge(b,g,n,kind,perfect,f){
   else b.charge=Math.min(b.capacity,b.charge+(perfect?(has(r,'width')?16:8):4)+(n.accent?5:0))
   power=Deck.onHit(b,g,n,perfect,power,burst)
   const nova=has(r,'nuke')&&g.combo>0&&g.combo%b.refined.nuke===0
-  dealDamage(b,power*b.damageMultiplier,burst||nova?'burst':perfect&&n.accent?'crit':'hit',f)
+  dealDamage(b,power*b.damageMultiplier,burst||nova||nuclear?'burst':perfect&&n.accent?'crit':'hit',f,nuclear?b.max*.12:0)
   b.impactAt=n.t
   Rivals.score(b,g,n,perfect,dealDamage,f)
   wave.streak++
@@ -335,7 +423,7 @@ function judge(b,g,n,kind,perfect,f){
   wave.value=wave.tally+(wave.shogun||0)
   if(t===9&&wave.streak%3===0)b.burn=Math.max(0,b.burn-1)
   if(t===11&&(wave.disarmed||wave.value>=wave.need))silence(b,false)
- }else{
+ }else if(!protectedNote){
   wave.streak=0;b.verse=0;if(!Deck.has(r,18))b.charge=Math.max(0,b.charge-7)
   if(wave.type===9)b.burn=Math.min(5,b.burn+1)
   if(n?.crystal)b.shards=Math.min(3,b.shards+1)
@@ -367,6 +455,8 @@ function hold(b,success,f){
  if(success){
   const extra=Deck.has(b.r,7)?1.5:0;b.cardDamage+=extra
   b.tides++
+  if(has(b.r,'sun52'))b.charge=Math.min(b.capacity,b.charge+18)
+  if(b.secrets.includes('dawn52'))b.hp=Math.min(b.maxHP,b.hp+3)
   if(has(b.r,'vampire')&&b.vamp<b.refined.vampire){b.hp=Math.min(b.maxHP,b.hp+2);b.vamp+=2}
   if(Deck.has(b.r,10)&&b.tides<=6)Deck.heal(b,2)
   if(Deck.has(b.r,11))b.charge=Math.min(b.capacity,b.charge+12)
@@ -375,5 +465,5 @@ function hold(b,success,f){
  }
  else if(!has(b.r,'cloak'))hurt(b,b.miss*.5,f)
 }
-return {itemInfo,refine,effects,finishers,silence,pulse,discover,recipes,forgePower,deal,relics,redraw,signatures,maxHP,index,hard,total,start,choose,loot,equip,begin,judge,hold}
+return {tr,partner,relics52,rescueNote,itemInfo,refine,effects,finishers,silence,pulse,discover,recipes,forgePower,deal,relics,redraw,signatures,maxHP,index,hard,total,start,choose,loot,equip,begin,judge,hold}
 })()

@@ -9,6 +9,12 @@ body.control #art{background:#0e0a10}
 .control .soundDesk{width:32vw;margin-left:auto}
 .control .soundDesk p{min-height:3.2em;font-size:.95em}
 .soundDesk .choice{padding:.9em .75em}
+.control .soundDesk.extended52{gap:min(.56vw,.85vh)}
+.control .soundDesk.extended52 .choice{padding:.58em .72em}
+.control .soundDesk.extended52 .value{font-size:min(1.22em,1.54vw)}
+.control .soundDesk.extended52 p{min-height:2.55em}
+.soundDesk .showChoice52:not(.on) small{color:#76fbdc}
+.soundDesk .showChoice52.active52{box-shadow:inset .24vw 0 #76fbdc}
 .soundDesk .value,.hallChoice .value{font-size:1.31em}
 .halltitle{position:absolute;align-self:flex-start;top:15vh;left:4vw;text-shadow:0 2px 10px #000}
 .halltitle h2{font-size:min(4.4vw,7.2vh)}

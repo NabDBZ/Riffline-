@@ -88,23 +88,34 @@ static int kramerOpenInterface(IOUSBDeviceInterface **device, void (*notify)(int
     return state;
 }
 
-static int readKramer(void (*notify)(int), void (*receive)(UInt16, const UInt8 *)) {
+// Two independent pipes. Identify receivers by registry entry, even when
+// two identical units have the same product name and no serial number.
+#include <pthread.h>
+static pthread_mutex_t kramerGroupLock = PTHREAD_MUTEX_INITIALIZER;
+static uint64_t receiverIDs[2];
+static int readKramer(int slot, void (*notify)(int), void (*receive)(UInt16, const UInt8 *)) {
     io_iterator_t it = IO_OBJECT_NULL;
     if (IOServiceGetMatchingServices(0, IOServiceMatching("IOUSBHostDevice"), &it))
         return KramerAbsent;
     io_service_t service;
     IOUSBDeviceInterface **device = NULL;
     bool found = false;
+    pthread_mutex_lock(&kramerGroupLock);
     while ((service = IOIteratorNext(it))) {
         io_name_t name = {0};
         IORegistryEntryGetName(service, name);
-        if (strcmp(name, "Kramer Guitar") == 0) {
+        uint64_t rid = 0;
+        if (strcmp(name, "Kramer Guitar") == 0 &&
+            !IORegistryEntryGetRegistryEntryID(service, &rid) && rid &&
+            rid != receiverIDs[1-slot] && (!slot || receiverIDs[0])) {
             found = true;
             device = kramerPlugin(service, true);
+            if (device) receiverIDs[slot] = rid;
         }
         IOObjectRelease(service);
         if (device) break;
     }
+    pthread_mutex_unlock(&kramerGroupLock);
     IOObjectRelease(it);
     if (!device) return found ? KramerUnavailable : KramerAbsent;
     UInt16 vendor = 0, product = 0;
@@ -119,5 +130,8 @@ static int readKramer(void (*notify)(int), void (*receive)(UInt16, const UInt8 *
         }
     }
     (*device)->Release(device);
+    pthread_mutex_lock(&kramerGroupLock);
+    receiverIDs[slot] = 0;
+    pthread_mutex_unlock(&kramerGroupLock);
     return state;
 }

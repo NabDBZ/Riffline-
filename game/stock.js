@@ -14,8 +14,8 @@ const descriptions=[
 const accents=['Facettes aux reflets métalliques.','Contours appuyés et aplats pop.','Découpe inspirée des cases de manga.','Couleurs de générique et lignes vives.','La silhouette d’une cartouche d’arcade.','Conçue pour le grand rappel.','Encre noire, trame et papier blanc.','Éclats de verre et couleurs de pierre fine.','Accordée au phare de Port-Cassette.']
 const axes=Axes.list.map(({name,kind,edge,core},i)=>({
  key:'g'+(i+1),part:'axe',n:i+1,name,kind,color:edge,ink:i>=36&&i<42,
- cost:i<36?0:[250,300,360,410,490,550,320,390,440,520,610,710,380,445,490,550,640,725][i-36],
- info:kind+' · '+accents[Math.floor(i/6)]
+ cost:i>=54?0:i<36?0:[250,300,360,410,490,550,320,390,440,520,610,710,380,445,490,550,640,725][i-36],
+ info:i>=54?'Manche à frettes et boutons de console.':kind+' · '+accents[Math.floor(i/6)]
 }))
 const clothes=[]
 for(let n=1;n<=themes.length;n++)for(const part of ['hat','jacket','shoes']){
@@ -26,15 +26,19 @@ for(let n=1;n<=themes.length;n++)for(const part of ['hat','jacket','shoes']){
 }
 const more=['3D','Comics','Manga','Anime','Rétro','Cartoon','Pixel art','Or','Vitrail','Métal','Urbain','Fantasy','Synthwave','Marée']
 const palettes=['Volumes sculptés.','Aplats et traits d’encre.','Trame noir et blanc.','Lignes de lumière.','Couleurs de salle d’arcade.','Silhouette de cartoon.','Contours en pixels.','Éclats dorés.','Fragments de verre.','Détails en acier.','Collection de rue.','Collection fantastique.','Lueurs de néon.','Équipement du port.']
-for(let k=0;k<Costumes.editions.hat.items.length;k++)for(const part of ['hat','jacket','shoes']){
+for(let k=0;k<Costumes.editions.jacket.items.length;k++)for(const part of ['hat','jacket','shoes']){
  const v=Costumes.editions[part].items[k],n=11+k,a=Math.floor(k/2)
  const cost=([120,180,140,170,110,140,115,260,240,200,150,210,230,290][a]+(k%2)*35+({hat:15,jacket:90,shoes:0})[part])
  clothes.push({key:part+'-'+n,part,n,name:v.name,kind:more[a],color:v.trim,ink:a===2,cost,info:parts[part]+' · '+palettes[a]})
 }
+for(const n of [39,40,41]){
+ const {name,trim}=Costumes.editions.hat.items[n-11]
+ clothes.push({key:'hat-'+n,part:'hat',n,name,kind:'Cartouche 16',ink:false,color:trim,cost:0,info:'Accessoire de la collection Cartouche 16.'})
+}
 const all=axes.concat(clothes)
 const newest=row=>row.filter(v=>v.cost).concat(row.filter(v=>!v.cost))
-const instruments=newest(axes)
-const introductory=[7,8,9,10,11,13,15,17,19,21,23,25,27,29,31,33,35,12,14,16,18,20,22,24,26,28,30,32,34,36,37,38,1,2,3,4,5,6]
+const instruments=axes.slice(54).concat(newest(axes.slice(0,54)))
+const introductory=[39,40,41,7,8,9,10,11,13,15,17,19,21,23,25,27,29,31,33,35,12,14,16,18,20,22,24,26,28,30,32,34,36,37,38,1,2,3,4,5,6]
 const outfits=introductory.flatMap(n=>clothes.filter(x=>x.n===n))
 const fields=['axe','hat','jacket','shoes']
 const find=(part,n)=>all.find(v=>v.part===part&&v.n===n)
@@ -62,5 +66,5 @@ function paint(root){
   }
  }
 }
-return {parts,all,fields,find,instruments,outfits,render,paint,themes:[...new Set([...more.slice(0,13),...themes])]}
+return {parts,all,fields,find,instruments,outfits,render,paint,themes:[...new Set(["Cartouche 16",...more.slice(0,13),...themes])]}
 })()

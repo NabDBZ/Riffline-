@@ -3,12 +3,29 @@
 window.Frontstage=(()=>{
 'use strict'
 const tabs=['season','pass','shelf','loge','market']
-const rail=['arcade','arena','tour','overdrive','practice','tutorial','control']
-const order=[...tabs,'resume','map',...rail]
+const rail=['arcade','retro','arena','tour','coop','overdrive','live','practice','control','tutorial','battle','ghost','frontman','groove','memory','chaos','radio','life']
+const quick=['room52','records52','effects52','guide52']
+const modeSlot=id=>Face52.modes.findIndex((m,i)=>Face52.keyOf(i)===id)
+const skins52={
+ coop:['comic',0,1,'#fb6a2f','#7b1a61'],live:['anime',0,0,'#ffae27','#b3212b'],
+ battle:['anime',1,0,'#ee2955','#630d2c'],ghost:['anime',0,1,'#67dfef','#302f87'],
+ frontman:['comic',1,0,'#ffc742','#ce2444'],groove:['toon',1,0,'#dded54','#0e764e'],
+ memory:['pixel',0,1,'#ac7dff','#3e2b72'],chaos:['comic',2,1,'#f966c9','#482592'],
+ radio:['toon',2,0,'#54f4db','#314fba'],life:['comic',1,1,'#f38e2e','#a7123b']
+}
+let offset52=0
+function art52(id){
+ if(railArt[id])return '<span class="fsCardArt fs-'+railArt[id][0]+'"></span>'
+ const [sheet,x,y,a,b]=skins52[id]
+ const actor=(sheet,x,y,cls='')=>'<span class="fsSinger52 '+cls+'" style="background-image:url(atlas/'+sheet+'.png);background-position:'+x*50+'% '+y*100+'%"></span>'
+ const pair=id==='coop'?actor('comic',0,0,'second52'):''
+ return '<span class="fsCardArt fsCover52" style="--a:'+a+';--b:'+b+'">'+actor(sheet,x,y)+pair+'</span>'
+}
 const railArt={
+ retro:['cart','Des concerts en pixel art et un son de console.'],
  arcade:['poster','Joue un morceau au choix.'],
- arena:['survival','Enchaîne les duels et choisis tes bonus.'],
- tour:['tour','Quatre concerts, une seule vie.'],
+ arena:['survival','Dix duels. Forge tes reliques et choisis ta route.'],
+ tour:['tour','Du garage au stade. Huit concerts à débloquer.'],
  overdrive:['comic','Huit défis, du Blitz au Medley.'],
  practice:['practice','Travaille un passage en boucle.'],
  tutorial:['toon','Apprends les gestes de la guitare.'],
@@ -68,10 +85,33 @@ function feature(s){
  button('map',mapIcon,'fsBook','title="Vue de la saison" aria-label="Vue de la saison"')+'</div></section>'
 }
 function cards(){
- return '<section class="fsShelf" aria-label="Modes de jeu"><div class="fsLegend"><i></i>Modes de jeu</div><div class="fsRail">'+rail.map(id=>{
-  const [art,hint]=railArt[id]
-  return button(id,'<span class="fsCardArt fs-'+art+'"></span><span class="fsCardName">'+modeNames[id]+'</span><i>'+icon('play')+'</i>','fsCard','aria-description="'+safe(hint)+'"')
- }).join('')+'</div></section>'
+ const extras=quick.map((id,j)=>button(id,icon(['star','time','disc','bolt'][j])+[
+  Face52.t('Loge 3D','Backstage'),Face52.t('Palmarès','Records'),Face52.t('Effets','Effects'),Face52.t('Gestes','Techniques')
+ ][j],'fsQuick52')).join('')
+ const arrows='<button aria-label="Précédent" onclick="Frontstage.turn(-1)">'+icon('prev')+'</button><b id="fsPage52"></b><button aria-label="Suivant" onclick="Frontstage.turn(1)">'+icon('next')+'</button>'
+ const legend='<div class="fsLegend"><i></i>Modes de jeu<span class="fsPage52">'+arrows+'</span><span class="fsActions52">'+extras+'</span></div>'
+ return '<section class="fsShelf" aria-label="Modes de jeu"><div class="fsRail">'+rail.map(id=>{
+  const i=modeSlot(id),item=Face52.modes[i]
+  const label=id==='tour'?'World Tour':modeNames[id]||item[1]
+  const hint=item?item[Lang.english()?3:2]:railArt[id][1]
+  return button(id,art52(id)+'<span class="fsCardName">'+label+'</span><i>'+icon('play')+'</i>','fsCard','aria-description="'+safe(hint)+'" title="'+safe(hint)+'"')
+ }).join('')+'</div>'+legend+'</section>'
+}
+function turn(dir){
+ const first=offset52
+ offset52=dir>0?(first>=10?0:first>=7?10:7):first===0?10:first>7?7:0
+ focusId(rail[offset52===10?15:offset52+1])
+}
+function reveal52(index){
+ if(index>0){
+  if(index<=offset52)offset52=index-1
+  if(index>offset52+7)offset52=index-7
+ }else if(index===0)offset52=0
+ offset52=Math.max(0,Math.min(offset52,rail.length-8))
+ ui.querySelectorAll('.fsRail .fsCard').forEach((el,i)=>{
+  el.hidden=!!i&&(i<=offset52||i>offset52+7)
+ })
+ $('fsPage52').textContent=pad(index>=0?index+1:offset52+1)+' / '+rail.length
 }
 function footer(){
  return '<div class="fsFoot"><div class="fsHelp"><span><b>↑ ↓</b>Parcourir</span><span>'+dot(0)+'Valider</span><button onclick="openSettings()">'+dot(4)+'Réglages</button></div>'+
@@ -80,6 +120,11 @@ function footer(){
 function visit(id){
  mode=id
  switch(id){
+ case 'room52':Backstage52.open(()=>home('room52'));return
+ case 'records52':Legends52.open(()=>home('records52'));return
+ case 'effects52':Face52.booth(()=>home('effects52'));return
+ case 'guide52':Feel52.guide(()=>home('guide52'));return
+ case 'tour':Face52.career();return
  case 'season':reset();return
  case 'map':Season.open();return
  case 'resume':Season.continueShow();return
@@ -87,19 +132,20 @@ function visit(id){
  case 'market':Shop.open();return
  case 'loge':Locker.open();return
  case 'shelf':Shelf.front();return
- case 'arena':Arena.hub();return
+ case 'arena':Arena.hub(0,()=>home('arena'));return
  case 'tutorial':lesson(0);return
  case 'control':Hall.open();return
  case 'overdrive':Rush.hub();return
  case 'practice':tempo=2;break
+ default:{const i=modeSlot(id);if(i>=0)return Face52.open(i)}
  }
  lobby()
 }
 let mounting=false,last='resume',card=0,tab=0
 function focusId(id){
- if(page==='home')highlight(Math.max(0,order.indexOf(id)))
+ if(page==='home')highlight(Math.max(0,active.findIndex(el=>el.dataset.fs===id)))
 }
-function reset(){mode='arcade';card=0;tab=0;focusId('resume')}
+function reset(){mode='arcade';offset52=0;card=0;tab=0;focusId('resume')}
 function restore(){home(last)}
 function test(){Drive.test(restore)}
 function paint(el){
@@ -111,6 +157,7 @@ function paint(el){
  const shell=$('fsRoot')
  if(!shell)return
  shell.dataset.focus=id
+ reveal52(rail.indexOf(id))
  const cast=$('fsCast')
  const scene=id==='pass'?'pass':id==='loge'||id==='market'?'artist':''
  if((cast.dataset.scene||'')===scene)return
@@ -125,14 +172,21 @@ function render(at){
  const id=typeof at==='string'?at:at===10?'resume':modeKeys[at]||'resume'
  const bg='<div class="fsBg"><div class="fsPort"></div><div class="fsLight"></div><div class="fsSparks"></div></div><div id="fsCast"></div>'
  const html=nav(s)+feature(s)+cards()+footer()
+ if(!rail.includes(id)){offset52=0;card=0}
+ else if(rail.indexOf(id)<8)offset52=0
  mounting=true
- mount('<div id="fsRoot">'+bg+html+'</div>',Math.max(0,order.indexOf(id)))
+ mount('<div id="fsRoot">'+bg+html+'</div>',0)
+ focusId(id)
+ const shelf=ui.querySelector('.fsShelf')
+ let spin=0
+ shelf.onwheel=e=>{const d=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY;if(Math.abs(d)<2||performance.now()<spin)return;e.preventDefault();spin=performance.now()+165;focusId(rail[wrap(card+Math.sign(d),rail.length)])}
  mounting=false
+ Retro.menu()
 }
 function input(i){
  if(i===4){openSettings();return true}
  if(i===2||i===3){
-  const row=rail.includes(last)?rail:tabs.includes(last)?tabs:['resume','map']
+  const row=rail.includes(last)?rail:quick.includes(last)?quick:tabs.includes(last)?tabs:['resume','map']
   focusId(row[wrap(row.indexOf(last)+(i===2?-1:1),row.length)])
   return true
  }
@@ -146,12 +200,12 @@ function key(k,down,e){
  if(k==='K'){test();return true}
  if(k==='ARROWLEFT'||k==='ARROWRIGHT')input(k==='ARROWLEFT'?2:3)
  else{
-  const rows=[tabs[tab],'resume',rail[card]]
-  const row=rail.includes(last)?2:tabs.includes(last)?0:1
-  focusId(rows[wrap(row+(k==='ARROWUP'?-1:1),3)])
+  const rows=[tabs[tab],'resume',rail[card],quick[0]]
+  const row=rail.includes(last)?2:quick.includes(last)?3:tabs.includes(last)?0:1
+  focusId(rows[wrap(row+(k==='ARROWUP'?-1:1),rows.length)])
  }
  Music.sfx('click')
  return true
 }
-return {render,paint,reset,restore,input,key,test}
+return {render,paint,reset,restore,input,key,test,turn}
 })()

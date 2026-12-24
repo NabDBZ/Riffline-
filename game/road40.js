@@ -115,7 +115,7 @@ function shop(r,api,exit,at=0){
  const {screen,checkpoint,inventory}=api
  const refresh=(i=focus)=>{checkpoint();shop(r,api,exit,i)}
  screen('arenaShop',exit,()=>refresh(at))
- const cards=r.stock.map(({key:k,price,sold})=>btn('<small>'+(sold?'Acquis':price+' jetons')+'</small>'+iconFor(k)+'<h3>'+name(k)+'</h3><p>'+Fight.relics[k][1]+'</p>',()=>{
+ const cards=r.stock.map(({key:k,price,sold})=>btn('<small>'+(sold?'Acquis':price+' jetons')+'</small>'+iconFor(k)+'<h3>'+name(k)+'</h3><p>'+Fight.relics[k][1]+'</p>'+Fight.partner(r,k),()=>{
   if(!purchase(r,r.stock.findIndex(a=>a.key===k)))return toast(sold?'Déjà dans ton sac':'Jetons insuffisants')
   refresh()
  },'stock40'+(sold?' sold':''),'style="--tone:'+Fight.relics[k][3]+'"')).join('')
@@ -149,7 +149,7 @@ function pack(r,api,back,slot=0,pick=0,at=0){
    pick=0;refresh(0)
   }):''
   const tiles=r.items.map((t,i)=>btn(iconFor(t),()=>{slot=i;pick=0;refresh(0)},'item40'+(i===slot?' here':''),'title="'+name(t)+'"')).join('')
-  body='<div class="forge40"><div class="stock40" style="--tone:'+a[3]+'">'+iconFor(k)+'<h3>'+a[0]+' · '+rank(r,k)+'</h3><p>'+Fight.itemInfo(r,k)+'</p></div><div class="stack">'+one+upgrade+partner+combine+'<p>La fusion conserve les deux pouvoirs. Chaque objet se combine une seule fois.</p></div></div><div class="tiles40">'+tiles+'</div>'+synergy(r)
+  body='<div class="forge40"><div class="stock40" style="--tone:'+a[3]+'">'+iconFor(k)+'<h3>'+a[0]+' · '+rank(r,k)+'</h3><p>'+Fight.itemInfo(r,k)+'</p>'+Fight.partner(r,k)+'</div><div class="stack">'+one+upgrade+partner+combine+'<p>La fusion conserve les deux pouvoirs. Chaque objet se combine une seule fois.</p></div></div><div class="tiles40">'+tiles+'</div>'+synergy(r)
  }
  shell('<div class="spread">'+title('Objets  /  Dégâts de frappe +'+bonus+' %','La forge')+inventory(r)+'</div>'+body+'<div class="pair">'+btn('Retour',back,'cta')+btn('Règles',()=>rules(()=>refresh(at)))+'</div>',at)
 }

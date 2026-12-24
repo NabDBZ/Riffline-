@@ -32,11 +32,58 @@ varying vec4 rgba;
 varying vec3 uv;
 uniform sampler2D background;
 uniform sampler2D audienceAtlas;
-uniform sampler2D fingerboard,wingArt;
+uniform sampler2D fingerboard,wingArt,house48;
+uniform vec3 key48,fill48;
+uniform float look48,grid48;
 uniform float clock;
 void main(){
   vec2 p=uv.xy;
   float f=uv.z;
+  if(f< -3.5){
+    vec2 st=p;
+    if(grid48>0.) st=(floor(p*grid48)+.5)/grid48;
+    vec4 t=texture2D(house48,st);
+    if(t.a<.05)discard;
+    vec3 rgb=t.rgb;
+    float v=dot(rgb,vec3(.27,.6,.13));
+    float z=fract(st.y*6.);
+    float rim=clamp(1.-1.45*z,.0,1.);
+    if(grid48>0.){
+      t.a=step(.42,t.a);
+      rgb=floor(5.*rgb+.5)*.2;
+    }
+    if(look48==40.){
+      // Ink District characters are brushed with a two-tone halftone.
+      float dotMask=step(.26,sin(gl_FragCoord.x*2.1)*sin(gl_FragCoord.y*2.1));
+      rgb=mix(vec3(.075,.057,.092),vec3(1.,.99,.941),floor(v*3.7+.55)*.23);
+      rgb*=1.-dotMask*.34;
+      if(v>.75)rgb=mix(rgb,fill48,.43);
+    }else if(look48==39.){
+      rgb=floor(rgb*3.+.57)*.28+vec3(.09,.07,.045);
+      rgb=mix(rgb,vec3(1.,.85,.65)*v,.42);
+    }else if(look48==35.||look48==42.||look48==45.){
+      rgb=floor(rgb*6.+.53)*.17;
+      rgb=rgb*.9+mix(key48,fill48,st.x)*(.14*rim+.20*v);
+    }else if(look48==17.){
+      float shade=floor(clamp(v+.24*rim,.0,.99)*4.)/3.;
+      rgb=mix(vec3(.05,.15,.13),key48,shade);
+    }else{
+      if(look48==18.){
+        rgb=mix(vec3(.12,.06,.11),vec3(1.,.79,.44),floor(v*4.)*.32);
+      }else if(look48==21.){
+        rgb=mix(vec3(.34,.11,.13),vec3(1.,.76,.16),smoothstep(0.,.64,v))+vec3(.5)*smoothstep(.65,.9,v);
+      }else if(look48==19.||look48==20.||look48==23.||look48==26.){
+        rgb=floor(4.2*rgb+.55)*.26;
+        if(look48==20.||look48==26.){
+          float dots=step(.2+v*.52,sin(gl_FragCoord.x*1.9)*cos(gl_FragCoord.y*1.9));
+          rgb*=1.-.55*dots;
+        }
+        if(look48==23.)rgb=mix(rgb,vec3(v,.65*v,.43*v),.42);
+      }
+      rgb=mix(rgb,fill48*v,.25)+key48*rim*(.22+.25*v);
+    }
+    gl_FragColor=vec4(rgb*rgba.rgb,t.a*rgba.a);return;
+  }
   if(f< -2.5){gl_FragColor=texture2D(wingArt,p)*rgba;return;}
   if(f<-1.5){gl_FragColor=texture2D(fingerboard,p)*rgba;return;}
   if(f<-.5){gl_FragColor=texture2D(audienceAtlas,p)*rgba;return;}
@@ -86,6 +133,7 @@ function build(){
  binding47.length=0
  window.Foundry?.resetGL47?.()
  gl.uniform1i(gl.getUniformLocation(program,'wingArt'),3)
+ createCrowd48()
  decor47={tex:gl.createTexture()}
  for(const [n,entry] of [[3,decor47]]){
   gl.activeTexture(gl.TEXTURE0+n);gl.bindTexture(gl.TEXTURE_2D,entry.tex)
@@ -155,25 +203,27 @@ function wing47(src,x,y,w,h,unit,alpha=1,nearest=false,refresh=true){
   ctx.drawImage(src,x*cv.width,y*cv.height,w*cv.width,h*cv.height);ctx.restore();return
  }
  const set=decor47
- if(refresh||set.src!==src){
+ if(refresh||set.src!==src||set.nearest!==nearest){
   flush(false)
   gl.activeTexture(gl.TEXTURE0+unit)
   gl.bindTexture(gl.TEXTURE_2D,set.tex)
-  if(set.src!==src){
+  if(set.src!==src||set.nearest!==nearest){
    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE)
    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)
    for(let p of [gl.TEXTURE_MAG_FILTER,gl.TEXTURE_MIN_FILTER])gl.texParameteri(gl.TEXTURE_2D,p,nearest?gl.NEAREST:gl.LINEAR)
+   set.nearest=nearest
   }
   try{
-   if(set.src!==src||set.w!==src.width||set.h!==src.height){
+   if(set.w!==src.width||set.h!==src.height){
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,src)
-    set.src=src;set.w=src.width;set.h=src.height
+    set.w=src.width;set.h=src.height
    }else gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,src)
+   set.src=src
   }finally{gl.activeTexture(gl.TEXTURE0)}
  }
  // Keep the speaker cones and side columns at their physical aspect. Only
  // the empty apron between them expands to suit the projected runway.
- const stretch=unit===3&&![6,7,13,21,22].includes(orchestra47.id)
+ const stretch=src.tagName==='IMG'&&mode!=='retro'&&unit===3&&![6,7,13,21,22].includes(orchestra47.id)
  const margin=Math.min(.292,.291*h/(w*aspect))
  const cuts=stretch?[[0,0],[.291,margin],[.709,1-margin],[1,1]]:[[0,0],[1,1]]
  for(let j=1;j<cuts.length;j++){
@@ -192,135 +242,472 @@ function resetStage47(){
  }
  gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA)
 }
-function pit47(s,cx,base,close,lum){
- const f=orchestra47,retro=f.pixel
- const snap=retro?x=>Math.round(x*208)/208:x=>x
- const tone=scale(blend(lum,white,.23),.78+.17*drive)
- const high=clamp(.33*drive+.47*roar+.2*energy+.3*drop)
- const beat=(s.time-(s.beatOffset||0))*TAU*(s.bpm||120)/60
- const rock=genre==='metal'||genre==='rock'||genre==='punk',wave=genre==='pop'||genre==='disco'||genre==='rave'
- // Match the front row's body atlas and gestures. Distant arms move at
- // the same phase as the near crowd, with an outward travelling wave.
- crowdKit47()
- for(let row=0;row<4;row++){
-  const section=[.015,.021,.026,.033][row],n=Math.min(47,Math.ceil(.48*aspect/(section*1.46)))
-  const tint=scale(blend(lum,white,.25),[1.53,1.15,1.24,.94][row]*(.76+.29*high))
-  const dark=blend(black,lum,.067)
-  for(const sign of [-1,1])for(let j=0;j<n;j++){
-   const person=seats[row%3][(j+(sign>0?8:0))%52]
-   const dist=(j+.32+person.offset*.41)*.49/n
-   if(dist<.077&&row>0)continue
-   const x=snap(cx+sign*dist*(1+.068*close))
-   if(x<-.018||x>1.018)continue
-   const d=section*person.scale*(1+.16*close)
-   const pulse=beat*(genre==='rap'?.52:genre==='metal'?1.3:1)+person.phase+dist*12
-   const sway=sin(pulse*.49)*.16
-   const y=snap(base+.03+row*.045+.73*dist*dist+.014*close+d*(person.h-.5)-(fx?d*(.33+high*.54)*pow(.5+.5*sin(pulse),2):0))
-   if(y>.681)continue
-   const u=d/54
-   if(fx&&dist>.084&&person.active<.22+high*.62){
-    for(let k=0;k<=(person.double&&high>.65?1:0);k++){
-     const dir=k?-person.side:person.side
-     const tile=rock&&person.right>.27?0:genre==='rap'?1:wave&&person.right>.4?2:person.hand
-     const ax=x+dir*42*u/aspect,ay=y+51*u
-     const elbow=dir*.64+.5*sin(pulse*.47)
-     const ex=ax+sin(elbow)*u*64/aspect,ey=ay-cos(elbow)*u*64
-     const lift=dir*(.28+sin(pulse*.5+k)*.48)
-     line(ax,ay,ex,ey,13*u,dark,1)
-     fanSprite(tile,1,ex,ey,u,lift,tint)
-     if((wave||person.offset>.96)&&row>0){
-      const hx=ex+sin(lift)*u*117/aspect,hy=ey-cos(lift)*u*117
-      halo(hx,hy,1.21*d/aspect,d,person.h>.5?lum:white,.82)
-      line(hx,hy,hx+.001,hy-d*.31,.107*d,white,.91)
-     }
+const lowMotion48=window.matchMedia?.('(prefers-reduced-motion: reduce)')
+let crowd48
+function createCrowd48(){
+ const loc=n=>gl.getUniformLocation(program,n)
+ gl.uniform1i(loc('house48'),4)
+ crowd48={tex:gl.createTexture(),key:loc('key48'),fill:loc('fill48'),grid:loc('grid48'),look:loc('look48')}
+ gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,crowd48.tex)
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE)
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR)
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR)
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4))
+ gl.activeTexture(gl.TEXTURE0)
+}
+function stamp48(sheet,tile,x,y,height,tilt,tint,alpha=1){
+ const u=tile%6,v=(tile/6)|0,anchor=tile<24?.14:.78
+ const c=cos(tilt)*height,z=sin(tilt)*height
+ if(ctx){
+  ctx.save();ctx.translate(x*cv.width,y*cv.height);ctx.rotate(tilt)
+  ctx.scale(height*cv.height,height*cv.height);ctx.globalAlpha=alpha
+  ctx.drawImage(sheet,u*224,v*224,224,224,-.5,-anchor,1,1);ctx.restore();return
+ }
+ if(ptr+60>=verts.length)flush(additive)
+ const at=(a,b)=>pixel(x+(a*c-b*z)/aspect,y+a*z+b*c)
+ const tl=at(-.5,-anchor),tr=at(.5,-anchor),br=at(.5,1-anchor),bl=at(-.5,1-anchor)
+ const l=(u+.004)/6,r=(u+.996)/6,t=(v+.004)/6,b=(v+.996)/6
+ vertex(tl,tint,alpha,l,t,-4);vertex(tr,tint,alpha,r,t,-4);vertex(br,tint,alpha,r,b,-4)
+ vertex(tl,tint,alpha,l,t,-4);vertex(br,tint,alpha,r,b,-4);vertex(bl,tint,alpha,l,b,-4)
+}
+const props48=[6,2,0,11,6,4,9,4,3,2,6,4,0,2,9,8,3,7,1,5,7,9,11,8,10,7,6,3,4]
+const gestures48={rock:[0,0,1,2],metal:[0,0,0,1],punk:[0,1,1,7],pop:[10,11,2,3],rave:[3,11,3,11],rap:[1,2,2,1],blues:[4,1,2,4],disco:[11,3,10,2],lantern:[4,4,4,2],kop:[6,1,7,6],rodeo:[1,6,1,4],alt:[2,2,7,1]}
+// One stable crowd per room and music audience. Avoid groups of identical
+// neighbours and vary the seating independently from the beat animation.
+let housePlan48
+function seating48(h){
+ if(housePlan48?.id===h.id&&housePlan48.genre===genre&&housePlan48.key===h.key)return housePlan48.rows
+ const mix48=Auditorium.genres[genre]||Auditorium.genres.rock
+ const gestures=gestures48[genre]||gestures48.rock
+ let seed=75121+h.id*2137+mix48[0]*6343
+ const random=()=>{seed=seed*48271%2147483647;return seed/2147483647}
+ const rows=[]
+ const light=seaInk(h.key)
+ for(let i=0;i<11;i++){
+  const people=[]
+  for(let j=0;j<128;j++){
+   const roll=random(),pool=roll<.44?mix48:roll<.87?h.guests:null
+   let tile
+   for(let t=0;t<8;t++){
+    tile=pool?pool[Math.floor(random()*pool.length)]:Math.floor(random()*24)
+    if(tile!==people[j-1]?.tile&&tile!==people[j-2]?.tile&&tile!==rows[i-1]?.[j]?.tile)break
+   }
+   const item=random()<.21?(props48[h.id]??1):gestures[Math.floor(random()*4)]
+   const tint=blend(white,random()<.52?light:seaInk(h.fill),.16+random()*.46)
+   const ink=scale(h.id===17?white:tint,(.61+random()*.2-.028*i)*(h.pixel?1.16:1))
+   people.push({tile,item,ink,phase:TAU*random(),h:random(),scale:.87+random()*.22,
+    offset:random(),active:random(),side:random()>.5?1:-1})
+  }
+  rows.push(people)
+ }
+ housePlan48={id:h.id,genre,key:h.key,rows}
+ return rows
+}
+
+function pit48(s,h,cx,base,close,beat,move){
+ if(quiet||h.id>=29)return
+ const sheet=h.pixel&&Auditorium.atlas()?Auditorium.dots():Auditorium.atlas()
+ if(!sheet)return
+ const key=seaInk(h.key),fill=seaInk(h.fill)
+ if(gl){
+  if(crowd48.live!==sheet){
+   gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,crowd48.tex)
+   try{gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,sheet);crowd48.live=sheet}
+   finally{gl.activeTexture(gl.TEXTURE0)}
+  }
+  gl.uniform3fv(crowd48.key,key);gl.uniform3fv(crowd48.fill,fill)
+  gl.uniform1f(crowd48.grid,h.pixel?168:0)
+  gl.uniform1f(crowd48.look,stage52&&[1,5,6,8,11].includes(s.show52)?34+s.show52:h.id)
+ }
+ const surge=move?clamp(((s.combo||0)-96)/4):0
+ const high=move?clamp(.26*drive+.47*roar+.15*energy+.24*drop+.27*surge):.16
+ const rock=genre==='metal'||genre==='punk',wave=genre==='pop'||genre==='rave'||genre==='disco'
+ const rows=seating48(h)
+ // Tighter venues put fewer fans closer to the camera.
+ const front52=[2.34,1.99,1.68,1.5,1.3,1.15,1.07,1][s.world52]||1
+ const pace=rock?1:genre==='rap'||genre==='blues'||genre==='rodeo'?.5:wave?.5:1
+ // Cover the dark pit underneath the stands. The audience overlaps the
+ // fascia, never the soles or the first visible note.
+ const pit=seaInk(h.ink)
+ quad(pixel(0,base+.067),pixel(1,base+.067),pixel(1,1),pixel(0,1),pit,.87,0,black)
+ const hue=h.id===17?white:blend(white,key,.27),sleeve=blend(black,fill,.26)
+ const snap=h.pixel?(a=>Math.round(a*270)/270):(a=>a)
+ const arc=[.12,.055,.024,.17][h.form]
+ let depth=0
+ for(let row=0;row<11;row++){
+  const d=.058*front52*pow(1.171,row)*(1+close*.055)
+  const gap=d*(h.pixel?.681:.592)/aspect
+  const dist=base+.085+depth
+  if(dist>1.09)break
+  const amount=1+.108*high
+  for(let j=-Math.ceil(.55/gap);j<=Math.ceil(.55/gap);j++){
+   const a=rows[row][(j+320)%128]
+   const x=cx+(j+(row%2)*.5+.25*(a.offset-.5))*gap,dx=x-cx
+   if(x<-.11||x>1.11||abs(dx)<.036+(dist-.33)*.37)continue
+   const side=a.side,size=d*a.scale
+   const phase=move?beat*pace+a.phase*(rock?.39:.77)*(1-.84*surge)+dx*(wave?15:5):0
+   const yaw=move&&!h.pixel?sin(.5*phase)*.12:0
+   const bounce=move?pow(.5+.5*cos(phase),2)*(.063+high*(rock?.25:.135)+.11*surge):0
+   const y=snap(dist+arc*dx*dx+size*(.20*(a.h-.5)-bounce*.81))
+   if(y>1.08)continue
+   const {tile,item,ink}=a
+   const xx=x+.2*yaw*size/aspect
+   if(a.active<.055+high*.31&&abs(dx)>.118&&row<9){
+    const lift=clamp((.055+high*.31-a.active)*7)
+    const tilt=side*.27+(move?sin(phase*.5)*.33:0)
+    const elbow=xx+side*.36*size/aspect,ey=y+size*.58
+    const wx=elbow+side*.056*size/aspect+sin(tilt)*size*.37/aspect
+    const wy=y+size*(.62-.54*lift)
+    line(elbow,ey,wx,wy,.069*size,sleeve,1)
+    stamp48(sheet,24+item,wx,wy,.625*size,tilt,scale(hue,1.12),lift)
+    if(lift>.13&&(item===2||item===3||item===4||item===11)){
+     const lx=wx+sin(tilt)*size*.37/aspect,ly=wy-cos(tilt)*size*.37
+     halo(lx,ly,size*.22/aspect,size*.27,item===3?fill:key,.43*lift)
     }
    }
-   const hair=genre==='rap'&&person.right>.35?3:person.head
-   fanSprite(hair,0,x,y,u,sway,tint)
+   stamp48(sheet,tile,xx,y,size,yaw,scale(ink,amount))
+  }
+  depth+=d*.493
+ }
+ for(const sign of [-1,1]){
+  halo(.5+sign*.414,.532,.226,.49,black,duel?.83:.71)
+  halo(.5+sign*.46,.964,.344,.21,black,.62)
+ }
+}
+
+function houseLights48(h,f,center,base,zoom,beat,move){
+ const {c,W,L}=Auditorium.stage(h,f.art,aspect,mode,venue)
+ const key=seaInk(h.key),fill=seaInk(h.fill),spot=blend(key,white,.63)
+ const power=move?clamp(.28*roar+.32*drop+.31*drive+.09*energy):0
+ const span=W*.001*zoom/aspect,site=L*.001*zoom/aspect
+ flush(false);halo(center,.245,.55/aspect,.32,black,.57)
+ if(quiet)halo(center,.177,.47/aspect,.36,fill,.3)
+ flush(true)
+ for(const dir of [-1,1]){
+  const source=center+dir*site*.84
+  const ux=dir*.001*zoom/aspect,uy=zoom*.001
+  if(mode==='overdrive'){
+   for(let j=0;j<4;j++){
+    const active=move?Math.round(2+4*power+2*cos(beat+j*.89)):3
+    for(let i=0;i<active;i++){
+     const u=center+ux*(115+j*47+2.9*i),v=base-uy*(78+j*16+i*10)
+     line(u,v,u+ux*16,v-uy*6,.0028,j%2?key:fill,.82)
+    }
+   }
+  }else if(duel){
+   const hp=dir>0?duel.enemy:duel.hp
+   halo(center+ux*164,base-uy*148,.083/aspect,.12,dir>0?duel.col:key,.18+.32*(1-hp))
+  }
+  if(h.id<29&&!quiet&&!h.pixel){
+   for(let j=0;j<2;j++){
+    const arch=move?.021*sin(.25*beat+j*1.1):0
+    const x=source-dir*j*.058,u=center+dir*(.037+j*.112+arch)
+    const light=j?fill:spot
+    quad(pixel(x-.002,-.01),pixel(x+.002,-.01),pixel(u+.071,base+.017),pixel(u-.071,base+.017),light,.134+power*.1,3)
+   }
+  }
+  halo(center+dir*site*.29,base-.05,.178/aspect,.18,key,.31+.24*power)
+ }
+ flush(false)
+ wing47(c,center-span*.5,base-.32*zoom,span,.55*zoom,3,1,!!h.pixel,false)
+ flush(true)
+ if(h.id<29&&!quiet)for(const sign of [-1,1]){
+  const x=center+sign*.135*zoom/aspect
+  const beam=h.form===2?fill:key
+  halo(x,base-.003,.082/aspect,.045,beam,.22+.32*power)
+  if(move&&power>.26){
+   for(let j=0;j<8;j++){
+    const t=(j/8+clock*(.62+power*.11))%1
+    const v=base-.003-t*(.036+.099*power)
+    const u=x+sign*(t*.023+sin(t*4+j)*t*.016)/aspect
+    if(h.material==='reef'||h.material==='tide'||h.material==='moss'||h.material==='cloud')halo(u,v,.008/aspect,.008,beam,.69*(1-t))
+    else if(h.pixel)quad(pixel(u,v),pixel(u+.004,v),pixel(u+.004,v+.006),pixel(u,v+.006),spot,.69*(1-t))
+    else line(u,v,u+sign*.001,v-.006,.0013,beam,.79*(1-t))
+   }
   }
  }
+ flush(false)
+}
+// Tempo cues stay entirely in concert space, above the neck. Movement
+// eases out after a miss instead of snapping the rig back to its origin.
+let stage52=null,flow52
+function reset52(){
+ stage52=null
+ flow52={chain:0,at:-100,walk:0,zoom:0,skin:0,nova:0,finale:false}
+}
+reset52()
+function act52(s){
+ const start=s.from52||0,finish=s.to52||s.duration||180
+ return clamp(((s.time||0)-start)/max(1,finish-start))
+}
+function concertFrame52(s){
+ if(s.cart||quiet)return null
+ const world=Number.isInteger(s.world52)&&s.world52>=0&&s.world52<8&&window.Tour52
+ const custom=Number.isInteger(s.show52)&&window.Show52?.venues[s.show52]
+ if(!world&&!custom)return null
+ const renderer=world?Tour52:Show52
+ return renderer.frame(world?s.world52:s.show52,aspect,showBeat,act52(s),roar,flow52.move,cv.width)
+}
+// Standalone stage previews can render even before the front end loads.
+const rank52=n=>window.Hall?.rank?Hall.rank(n):[10,25,50,100,150,200,300].reduce((r,min)=>r+(n>=min),0)
+function cues52(s,dt){
+ const n=s.combo||0,t=flow52,motion=fx&&!lowMotion48?.matches
+ const tier=rank52(n)
+ const next=tier>t.chain
+ const end=s.to52||s.duration
+ const ending=end-(s.from52||0)>6&&s.time>=end-1.7
+ if(next&&tier>=2||ending&&!t.finale&&n>=1)t.at=clock
+ t.finale=ending;t.chain=tier
+ const beat=showBeat
+ const k=1-Math.exp(-dt*5.5)
+ t.walk=motion?mix(t.walk,n>=50?1:0,k):0
+ t.zoom=motion?mix(t.zoom,n>=150&&!duel?.5+.5*sin(beat*PI/8):0,k):0
+ t.skin=motion?mix(t.skin,n>=200?1:0,k):0
+ t.nova=motion?mix(t.nova,n>=300?1:0,k):0
+ t.beat=beat
+ t.density=motion?(fx===2?1:.68)*eye:0
+ t.celebrate=motion?clamp((clock-t.at)/1.55):1
+ t.move=!!motion
+}
+function disk52(x,y,w,h,color,alpha=1,segments=14){
+ if(alpha<.01)return
+ const pivot=pixel(x,y)
+ let a=pixel(x+w/aspect,y)
+ for(let j=1;j<=segments;j++){
+  const b=pixel(x+w/aspect*cos(TAU*j/segments),y+h*sin(TAU*j/segments))
+  quad(pivot,a,b,pivot,color,alpha);a=b
+ }
+}
+function buddy52(id,center,base,t,key){
+ if(!Number.isInteger(id)||id<0||id>3)return
+ const spin=t.move?showTime:0
+ const hop=t.move?sin(PI*t.beat):0
+ const x=center+(.137+.013*sin(spin*1.22))/aspect,y=base-.09+hop*.009
+ const tone=[iceBlue,mint,amber,violet][id]
+ const disk=(dx,dy,w,h,c,a=1)=>disk52(x+dx/aspect,y+dy,w,h,c,a)
+ const stroke=(u,v,U,V,r,c)=>line(x+u/aspect,y+v,x+U/aspect,y+V,r,c,1)
+ disk(0,base-y,.031,.005,black,.46)
+ halo(x,y,.086/aspect,.089,key,.57)
+ if(id===0){
+  for(const d of [-1,1]){
+   stroke(.018*d,.001,.045*d,.001,.009,black)
+   for(let j=0;j<3;j++)stroke(.024*d+j*.008*d,-.006,.024*d+j*.008*d,.007,.003,iceBlue)
+  }
+  stroke(0,-.036,0,-.012,.0016,white)
+  disk(0,-.034,.004,.004,rose)
+ }else if(id===1){
+  for(const d of [-1,1]){
+   disk(.022*d,-.011,.012+.005*sin(spin*22),.018,iceBlue,.73)
+   stroke(.008*d,-.019,.015*d,-.030,.0016,black)
+   disk(.015*d,-.03,.003,.003,houseGold)
+  }
+  disk(0,.017,.014,.013,houseGold)
+ }else if(id===2){
+  for(const d of [-1,1]){
+   disk(.02*d,.009,.011,.01,fireRed)
+   stroke(.009*d,.015,.013*d,.025,.003,fireRed)
+  }
+  disk(-.003,-.019,.005,.009,tone)
+ }else{
+  for(let j=-2;j<=2;j++)disk(.009*j,.017+.003*cos(spin*7+j*2),.006,.007,violet)
+ }
+ disk(0,0,.024,.022,black)
+ disk(0,0,.021,.019,id===0?iceBlue:tone)
+ if(!id)disk(0,0,.018,.013,black)
+ const h=t.move&&hop>.975?.001:.005
+ for(const d of [-1,1]){
+  disk(d*.008,-.003,.0036,h,id?black:mint)
+  if(h>.003)disk(d*.0085,-.005,.0013,.0017,white)
+ }
+ if(id===2)disk(0,.004,.006,.003,fireRed)
+ else stroke(-.004,.006,.004,.006,.0016,id?black:white)
+}
+function flourish52(x,y,t,color,kind){
+ const a=t.celebrate
+ if(a===1||!Number.isInteger(kind)||kind<0||kind>3)return
+ const opacity=sin(a*PI)
+ for(const d of [-1,1]){
+  const angle=a*PI
+  const mid=x+d*.081/aspect
+  if(kind===0){
+   for(let j=0;j<15;j++){
+    const q=max(0,a-j*.016),u=mid+d*q*.26/aspect,v=y-.018-.166*sin(q*2.63)
+    halo(u,v,.033/aspect,.03,j?color:white,opacity*(1-j/15))
+    if(!j){line(u-.014/aspect,v,u+.014/aspect,v,.002,white,opacity);line(u,v-.021,u,v+.021,.002,white,opacity)}
+   }
+  }else if(kind===1){
+   const u=mid+.11*d/aspect,v=y-.103,z=d===1?0:PI
+   pulseArc(u,v,.081,z+angle*2-1.4,z+angle*2,fireRed,opacity,.009)
+   pulseArc(u,v,.081,z+angle*2-.72,z+angle*2,houseGold,opacity,.004)
+   halo(u+.081*cos(angle*2+z)/aspect,v+.081*sin(angle*2+z),.058/aspect,.058,amber,opacity)
+  }else if(kind===2){
+   for(let j=0;j<12;j++){
+    const q=fract(a+.621*j)
+    const u=mid+d*(.018+j*.018)/aspect,v=.015+.26*q,r=.008/aspect
+    quad(pixel(u-r,v),pixel(u,v-.004),pixel(u+r,v),pixel(u,v+.013),j%2?color:houseGold,opacity)
+   }
+  }else{
+   let u=mid,v=y-.021
+   for(let j=0;j<10;j++){
+    const U=mid+d*(.021*j+.016*sin(j*23+a*11))/aspect,V=v-.017
+    line(u,v,U,V,.004,color,opacity);line(u,v,U,V,.0013,white,opacity)
+    u=U;v=V
+   }
+  }
+ }
+}
+function aura52(x,y,t,key,artist){
+ if(!t.move)return
+ const q=showTime
+ const xx=(offset)=>x+offset/aspect
+ if(t.skin>.01){
+  // The shape, rhythm and colour of the transformation are stable per
+  // performer. The two mirrored sweeps stay behind the head and instrument.
+  const wings=4+artist%4,ink=blend(key,spectral(artist*.031),.39)
+  for(const d of [-1,1]){
+   for(let j=0;j<wings;j++){
+    const h=j/(wings-1),tilt=.06*cos(q*2+artist+h*2)
+    const end=.127+.031*cos(h*PI)+.009*sin(j+q)
+    const X=xx(d*end),Y=y-.186+.147*h+tilt*.35
+    quad(pixel(xx(d*.038),y-.126),pixel(xx(d*.1),Y-.014),pixel(X,Y),pixel(xx(d*.096),Y+.019),j%2?key:ink,t.skin*.82)
+    line(xx(d*.062),y-.124,X,Y,.0016,white,.74*t.skin)
+   }
+  }
+  for(let j=0;j<9;j++){
+   const u=j*TAU/9+q*(artist%2?-.78:.91)
+   pulseArc(x,y-.135,.125,u,u+.34,j%2?ink:white,t.skin*.64,.0018,8)
+  }
+ }
+ if(t.nova>.01){
+  const rays=Math.max(12,Math.round(42*t.density))
+  for(let i=0;i<rays;i++){
+   const angle=i*TAU/rays+q*.18,r=.17+.13*(.5+.5*sin(i*11+q*1.8)),u=cos(angle),v=sin(angle)
+   line(xx(u*.092),y-.132+v*.092,xx(u*r),y-.132+v*r,.004,spectral(i/rays+q*.07),t.nova*.56)
+  }
+  halo(x,y-.171,.33/aspect,.32,white,.64*t.nova*t.density)
+ }
+}
 
+// Nova traces the outer rim on any stage, including venues without an
+// artist camera. Leave the bed, target row and every note untouched.
+function novaRim52(t){
+ if(!t.move||t.nova<.01)return
+ const amount=t.nova*(.45+.5*t.density)
+ for(let i=0;i<7;i++){
+  const z=fract(i/7+showTime*.19),color=spectral(i/7+showTime*.041)
+  const alpha=amount*sin(z*PI)
+  for(const d of [-1,1]){
+   strip(d*2.89,d*2.94,z,z+.082,.016,color,alpha)
+   strip(d*2.94,d*2.976,z,z+.016,.016,white,alpha)
+   if(fx===2)strip(d*3,d*3.04,z,z+.043,.016,color,.73*alpha)
+  }
+ }
+}
+
+
+// Release from the picking wrist, then land in a visible row to the left
+// of the highway. Draw last among the spectators but before any fret or cue.
+function toss52(cx,floor,gesture){
+ if(!gesture||gesture.pick<0||!gl)return
+ const t=gesture.pick,r=.011+.013*t
+ const a=t*13,shade=blend(amber,white,.21+.13*sin(a))
+ const px=cx-.055/aspect,py=floor-.109
+ const endX=.274,endY=.431
+ const x=mix(px,endX,t),y=mix(py,endY,t)-.56*t*(1-t)
+ const w=r*(.13+.87*abs(cos(a*.72)))
+ const pt=(u,v)=>pixel(x+(u*w*cos(a)-v*r*sin(a))/aspect,y+u*w*sin(a)+v*r*cos(a))
+ const opacity=clamp((1-t)*12)
+ halo(x,y,.079/aspect,.071,amber,.54*opacity)
+ for(let j=1;j<7;j++){
+  const q=max(0,t-j*.016)
+  halo(mix(px,endX,q),mix(py,endY,q)-.56*q*(1-q),r*.84/aspect,r*.84,houseGold,opacity*(7-j)*.095)
+ }
+ quad(pt(-1,-.42),pt(-.62,-.88),pt(.62,-.88),pt(1,-.42),white,opacity)
+ quad(pt(-1,-.42),pt(1,-.42),pt(.2,1),pt(-.2,1),shade,opacity)
+ quad(pt(-.82,-.45),pt(.82,-.45),pt(.05,.79),pt(-.05,.79),houseGold,opacity)
+ quad(pt(-.28,-.36),pt(.28,-.36),pt(.04,.35),pt(-.06,.35),fireRed,opacity)
+ if(t>.78)for(let j=0;j<9;j++){
+  const v=j*TAU/9,l=(t-.78)*.39
+  line(endX+cos(v)*l*.7/aspect,endY+sin(v)*l*.7,endX+cos(v)*l/aspect,endY+sin(v)*l,.0015,white,opacity)
+ }
 }
 function performance47(s){
  const f=orchestra47,stage=f.node
- const close=fx?Number(stage.style.getPropertyValue('--close47'))||0:0
- const pan=(parseFloat(stage.style.getPropertyValue('--pan47'))||0)*.01
- const vfx=fx?1:0,beat=(s.time-(s.beatOffset||0))*(s.bpm||120)*TAU/60
- const center=.5+pan*1.36,base=.318,span=min(.66,.787/aspect)*(1+.19*close)
- const lum=blend(f.color,A,.17),rim=blend(f.color,white,.46)
- const swing=vfx*sin(beat*.25)*.024
- // Edge lighting, curtains and a long runway running into both banks of fans.
- flush(false)
- halo(center,.241,.47,.32,black,.71)
- for(const sign of [-1,1]){
-  const front=center+sign*span*.428,edge=center+sign*.487
-  quad(pixel(front,base-.011),pixel(edge,.422),pixel(edge,.469),pixel(front,base+.049),blend(black,lum,.15),.96)
-  line(front,base+.006,edge,.444,.0038,lum,.82)
-  for(let k=0;k<12;k++){
-   const u=k/12
-   halo(mix(front,edge,u),.016+mix(base,.444,u),.014,.018,rim,.57+.4*cos(k+beat)*vfx)
-  }
+ const move=fx&&!lowMotion48?.matches
+ const t=flow52
+ const close=move?max(t.zoom,Number(stage.style.getPropertyValue('--close47'))||0):0
+ const pan=move?(parseFloat(stage.style.getPropertyValue('--pan47'))||0)*.01:0
+ const artist=+(f.model?.dataset.model41||f.rig?.querySelector('[data-player]')?.dataset.player||0)
+ const beat=((s.time||0)-(s.beatOffset||0))*(s.bpm||120)*TAU/60
+ const event=move&&!f.desk&&typeof session!=='undefined'&&session&&window.Cast52?.moment&&typeof songNow==='function'?
+  Cast52.moment(session,songNow(session),!move):null
+ const slide=t.move&&!duel&&t.walk>.01?sin(t.celebrate*PI)**2*t.walk*(t.chain%2?1:-1):0
+ const entry=event?.entry||0
+ const stride=(sin(beat/16)*t.walk+slide*1.3)*(s.cart?.023:.053)-entry*(s.cart?.063:.114)
+ const bob=.004*t.walk*abs(sin(beat*.5))
+ const center=.5+pan*1.36,base=s.cart?CartWorlds.floorY/216:.281+.014*close
+ const starX=center+stride/aspect,starY=base-bob-.02*entry
+ const h=stage52?.hall||Auditorium.halls[f.id]||Auditorium.halls[0]
+ const lum=blend(stage52?seaInk(h.key):f.color,A,.17)
+ if(!s.cart&&!stage52)houseLights48(h,f,center,base,1+.085*close,beat,move)
+ if(stage52){
+  // Keep the shadow attached to the boots during an entrance or slide.
+  disk52(starX,base,.094,.013,black,.31)
+  disk52(starX,base,.057,.008,black,.32*(1-entry))
  }
- flush(true)
- for(const dir of [-1,1]){
-  const source=center+dir*span*.44
-  for(let j=0;j<3;j++){
-   const x=source-.056*j*dir
-   const focus=center+dir*(.033+.092*j)+swing*(j+1)
-   const light=j%2?lum:rim
-   quad(pixel(x-.003,-.02),pixel(x+.003,-.02),pixel(focus+.065,.378),pixel(focus-.065,.378),light,.09+.086*roar+vfx*.047*cos(beat*.5+j),3)
-   halo(x,.008,.048,.078,light,.39)
-  }
-  halo(center+dir*span*.29,.294,.136,.145,lum,.42+.34*drop)
- }
- flush(false)
- const ph=.381*(1+close*.19)
- wing47(f.art,center-span*.5,base-.81*ph,span,ph,3,.99,f.pixel,false)
- flush(false)
- halo(center,base,.127,.038,black,.94)
- halo(center,base+.009,.06,.012,black,.92)
- flush(true)
- halo(center,.183,.174,.277,lum,.38+.19*roar)
- halo(center,.304,.194,.05,lum,.26+.27*energy)
- flush(false)
- const size=(!f.model?.337:f.cast===0?.362:f.cast===1?.385:f.cast===2?.396:f.cast>=3?.405:.362)*(1+(f.cast>=3?.235:.35)*close)
- const head=(!f.model?.012:f.cast===0?.001:f.cast===1?0:f.cast===2?-.011:f.cast>=3?-.038:.002)
- const height=Math.round(size*cv.height),width=Math.round(height*.87)
- const x=Math.round(center*cv.width-width*.5),y=Math.round((head-(f.model?.018:.006)*close)*cv.height)
- if(f.model&&gl){
-  gl.activeTexture(gl.TEXTURE0)
-  try{Foundry.onStage47(gl,[x,cv.height-y-height,width,height],scale(lum,.79+.19*energy+.12*drive))}
-  finally{resetStage47()}
- }
- if(!gl&&f.model)f.model.style.visibility="visible"
- // Illustrator sheets remain in their native animated canvas, respecting the
- // opaque origin of app files. Anchor it to this same camera at the pit lip.
- const rig=f.rig
- const scaleY=cv.height/100
- const clip=Math.max(0,(y+height-cv.height*.351)/scaleY)
- const transform=[x,y,width,height,clip].join('/')
- if(f.stamp!==transform){
-  rig.style.cssText='position:fixed;left:'+x*100/cv.width+'vw;top:'+100*y/cv.height+'vh;width:'+width*100/cv.width+'vw;height:'+100*height/cv.height+'vh;transform:none;clip-path:inset(0 0 '+clip+'vh 0)'
-  f.stamp=transform
- }
- flush(true)
- for(const dir of [-1,1]){
-  const x=center+dir*span*.202
-  halo(x,.311,.064,.05,lum,.28+.49*drop+.24*close)
-  if(vfx&&(drive>.54||drop>.08)){
-   const flame=.037+.104*drop+.04*drive+.025*cos(beat)
-   for(let k=0;k<7;k++){
-    const u=(k/7+clock*1.34)%1
-    const xx=x+sin(u*3+k)*.019*u
-    line(xx,base-.019-flame*u,xx+.003*dir,base-.029-flame*u,.00185,lum,.87*(1-u))
+ if(t.move){
+  flush(true)
+  if(slide){
+   for(let i=0;i<12;i++){
+    const u=starX-slide*(.041+i*.007)/aspect,v=starY-.009*(1+sin(7*i+beat))
+    line(u,v,u-slide*.017/aspect,v-.005,.001,lum,.84*abs(slide))
    }
   }
+  if(s.diamond52||s.vine52){
+   const vine=!!s.vine52,shade=vine?C(61,255,159):C(149,229,255)
+   const count=vine?3+s.vine52:6
+   for(let j=0;j<count;j++){
+    const a=j*TAU/count+showTime*.84
+    const ox=starX+cos(a)*.125/aspect,oy=starY-.086+.069*sin(2*a),r=.004+.004*(.5+.5*cos(beat+a))
+    const tip=pixel(ox,oy-r*1.42),low=pixel(ox,oy+r*1.42),left=pixel(ox-r/aspect,oy),right=pixel(ox+r/aspect,oy)
+    quad(tip,right,low,left,shade,.91*t.density)
+    line(ox-r/aspect,oy,ox,oy-r*1.42,.0018,white,.91*t.density)
+    if(vine)line(ox,oy,starX+.11*cos(a-.31)/aspect,starY-.086+.069*sin(2*a-.62),.0016,shade,.52*t.density)
+   }
+  }
+  aura52(starX,starY,t,lum,artist)
+  flourish52(starX,starY,t,lum,s.celebration52)
+  flush(false)
  }
+ buddy52(s.pet52,starX,starY,t,lum)
  flush(false)
- pit47(s,center,base,close,lum)
+ // Mesh ground constraint in Foundry and the canvas anchors below share
+ // one sole plane, regardless of accessories, camera crop or venue.
+ const size=(f.model?.300+.045*close:.265+.04*close)*(1-.15*entry)
+ const height=Math.round(size*cv.height),width=Math.round(height*.87)
+ const x=Math.round(starX*cv.width-width*.5)
+ const y=Math.round(cv.height*starY-height*(f.model?.86:.91))
+ if(f.model&&gl){
+  gl.activeTexture(gl.TEXTURE0)
+  const golden=blend(lum,spectral(artist*.038+showTime*.057),.56*t.skin)
+  const live={slide,angle:stride*3+.19*t.zoom*cos(beat/8)+.23*t.skin*sin(beat/4),power:t.skin}
+  try{Foundry.onStage47(gl,[x,cv.height-y-height,width,height],scale(golden,.79+.19*energy+.12*drive+.39*t.skin),live)}
+  finally{resetStage47()}
+ }
+ if(!gl&&f.model)f.model.style.visibility='visible'
+ const rig=f.rig,b=f.desk?cv.getBoundingClientRect():null
+ const stamp=[x,y,width,height,cv.width,cv.height,b?.left,b?.top,b?.width,b?.height].join('/')
+ if(f.stamp!==stamp){
+  const sx=(b?.width??window.innerWidth)/cv.width,sy=(b?.height??window.innerHeight)/cv.height
+  const clip=Math.max(0,(y+height-cv.height*.351)*sy)
+  rig.style.cssText='position:fixed;left:'+((b?.left||0)+x*sx)+'px;top:'+((b?.top||0)+y*sy)+'px;width:'+width*sx+'px;height:'+height*sy+'px;transform:none;clip-path:inset(0 0 '+clip+'px 0)'
+  f.stamp=stamp
+ }
+ if(!s.cart)pit48(s,h,center,base,close,beat,move)
+ toss52(starX,starY,event)
  flush(false)
 }
-
 
 function pixel(x,y){return [x*2-1,1-y*2,1]}
 function xyz(x,h,z){let w=1+2.2*z;return [.22*x,-.64*w+2*railPitch*z+2*sy*h,w]}
@@ -2521,7 +2908,7 @@ function lights(){
 // change. UV interpolation on the bed is perspective-correct in the stage VBO.
 let boardTexture=null,board=null,uploaded=-1
 function useBoard(s){
- const id=set41>=0?16+set41:house
+ const id=stage52?34+s.show52:s.cart?29+s.cart.venue:set41>=0?16+set41:house
  if(id<0||!window.Fingerboards||s.classicTrack){board=null;return}
  board=Fingerboards.make(id)
  if(!gl||uploaded===id)return
@@ -2874,6 +3261,7 @@ function notes(s){
  const list=s.notes||[],first=max(0,s.idx||0)
  let last=first
  while(last<list.length&&list[last].t<=s.time+s.speed)last++
+ if(window.Feel52)Feel52.draw(s,first,last,{strip,line,quad,pixel,xyz,colors,white,black,houseGold,iceBlue,aspect,railPitch,sy})
  if(s.sustain){
   const n=s.sustain
   if(n.lanes?.length)for(const l of n.lanes)ribbon(n,s,true,l)
@@ -2882,6 +3270,7 @@ function notes(s){
  for(let j=last-1;j>=first;j--){
   const n=list[j],z=(n.t-s.time)/s.speed
   if(z<-.086||n.l<0||n.l>4)continue
+  if(window.Feel52&&(n.tech52==='open'||n.tech52==='solo'))continue
   const group=n.lanes?.length>1?n.lanes:null,lo=group?min(...group):n.l,hi=group?max(...group):n.l
   const w=1+2.2*z,y=.82-(z*railPitch+.018*sy)/w
   if(group){
@@ -2929,7 +3318,7 @@ function ignite(s,dt){
  house=set41>=0?-1:Number.isInteger(s.house)&&!quiet?max(0,min(15,s.house)):-1
  genre=s.genre||'rock';fx=quiet?0:min(2,max(0,s.fx??1))
  deck=clamp((s.deck||0)/5)
- const stage=min(6,max(0,s.streak|0))
+ const stage=min(7,max(0,s.streak??rank52(s.combo||0)))|0
  if(stage>tier&&s.combo>0)burst=clock
  tier=stage
  const heat=s.sustain&&s.held?.has(s.sustain.l)?clamp((s.time-s.sustain.t)*1.35):0
@@ -3361,7 +3750,7 @@ function trailFX(x,y,life,age,seed,style){
 // Overdrive. The director only changes scenery. The clock used for scoring,
 // note travel, sustain tails and attack feedback always stays on song time.
 const mint=C(63,255,202),rose=C(255,64,128)
-const tierColors=[white,iceBlue,amber,fireRed,violet,mint,C(255,236,145)]
+const tierColors=[white,iceBlue,amber,fireRed,violet,mint,C(255,236,145),C(128,241,255)]
 const axeColors=[iceBlue,fireRed,rose,mint,violet,iceBlue,brass,fireRed,C(151,120,255),amber,
  C(60,190,250),C(246,24,77),C(255,201,30),brass,iceBlue,fireRed,mint,rose,C(92,168,254),violet,amber,iceBlue]
 let showTime=0,show=0,showBeat=0,downbeat=0,eye=1,axe=0,ult=-1,ultPower=0,iceStorm=0,act=0
@@ -3414,7 +3803,7 @@ function orb(x,y,r,t,c){
 }
 function scenery(s){
  const t=showTime,k=show
- const veil=clamp(.09+.33*ultPower+(tier===6?.21:0)+(s.bossEffect?.length?.09:0))
+ const veil=clamp(.09+.33*ultPower+(tier>=6?.21:0)+(s.bossEffect?.length?.09:0))
  if(veil>.1)quad(pixel(0,0),pixel(1,0),pixel(1,.72),pixel(0,.72),black,veil)
  for(const d of [-1,1]){
   const x=.5+d*.29
@@ -3979,16 +4368,36 @@ function draw(s){
  section=Math.max(0,Math.min(7,Math.floor(s.section||0)))
  currentShade+=(phasePower[section]-currentShade)*(1-Math.exp(-dt*5))
  city=mode==='arcade'&&theme==='frost'
- danger=mode==='survival';quiet=mode==='tutorial'||mode==='practice'
+ danger=!!s.oneLife52;quiet=mode==='tutorial'||mode==='practice'
  if(danger){A=C(255,20,29);B=blend(B,C(255,95,40),.61)}
  if(quiet){A=mode==='tutorial'?C(75,210,239):C(226,161,105);B=C(245,228,206);drive=0;energy*=.45}
- const front47=!!(s.playing&&orchestra47?.node?.isConnected&&!orchestra47.desk&&mode!=='tutorial'&&typeof page!=='undefined'&&page==='game')
+ const front47=!!(s.playing&&orchestra47?.node?.isConnected&&typeof page!=='undefined'&&(orchestra47.desk?page==='control':page==='game'))
  railPitch=front47?1.48:1.92
  ignite(s,dt)
  if(house>=0||set41>=0)city=false
  arena(s.combat)
  direct(s,dt)
+ cues52(s,dt)
+ stage52=concertFrame52(s)
  if(gl){gl.viewport(0,0,w,h);gl.uniform1f(alphaClock,showTime%2048)}
+ if(stage52){
+  flush(false)
+  const surface=stage52.surface
+  if(gl){gl.clearColor(.036,.027,.083,1);gl.clear(gl.COLOR_BUFFER_BIT)}
+  else{ctx.fillStyle=stage52.hall.ink;ctx.fillRect(0,0,cv.width,cv.height)}
+  wing47(surface,0,0,1,.4,3,1,stage52.hall.pixel,stage52.redraw)
+  flush(false)
+  if(duel&&fx){duelBackdrop();volleyDraw();flush(false)}
+  if(front47)performance47(s)
+  else pit48(s,stage52.hall,.5,.281,0,showBeat*TAU,flow52.move)
+  if(flow52.move&&ultPower>0){flush(true);ultimateShow();flush(false)}
+ }else if(s.cart){
+  const idx=s.cart.venue
+  const layers=CartWorlds.frame(idx,aspect*216,(s.time-(s.beatOffset||0))*s.bpm/60,roar,s.combo,!fx||(typeof session!=='undefined'&&session?.lens47?.reduced?.matches),(typeof session!=='undefined'&&session?.pan47||0)*.021,typeof session!=='undefined'&&session?.focus47||0)
+  flush(false);wing47(layers[0],0,0,1,1,3,1,true);flush(false)
+  if(front47)performance47(s)
+  wing47(layers[1],0,0,1,1,3,1,true);flush(false)
+ }else{
  backdrop()
  flush(false)
  quad(pixel(0,0),pixel(1,0),pixel(1,1),pixel(0,1),white,1,1)
@@ -4015,22 +4424,35 @@ function draw(s){
    if(tier>=2&&[2,4,5,6].includes(set41))stageFire(s)
    if(set41<10)chorus41()
   }
-  if(house>=0)encore(s)
+  if(house>=0&&flow52.move)encore(s)
   if(duel&&s.bossEffect)bossShow(s.bossEffect)
   if(ultPower>0)ultimateShow()
  }
  if(duel&&fx){duelBackdrop();volleyDraw()}
  flush(false)
  if(front47)performance47(s)
- if(fanInk41[set41])crowd41();else audience(s)
+ else if(fanInk41[set41])crowd41();else audience(s)
+ }
  if(s.playing||s.notes?.length){
   const state={...s,speed:max(.5,s.speed||2.5),time:s.time||0,held:s.held||new Set()}
   track(state);if(duel&&s.clash)rivalRoad(state,s.clash);flush(true)
   if(gl)gl.uniform1f(alphaClock,clock%2048)
+  novaRim52(flow52)
   if(fx)fretFire()
+  if(flow52.move&&flow52.chain){
+   for(let i=0;i<(s.lanes||5);i++){
+    const x=.5+.11*(i-2),color=colors[i]
+    halo(x,.814,.094,.086,color,.26+.16*downbeat)
+    if(flow52.chain<2||!flash[i])continue
+    for(let j=0;j<8*flow52.density;j++){
+     const p=fract(clock*1.86+j*.61),u=x+.039*sin(j*7+p),y=.824-p*.099
+     line(u,y,u,y+.012,.0012,j%2?color:white,flash[i]*(1-p))
+    }
+   }
+  }
   feedback(state);flush(false)
   // Repaint the stationary strike targets last to preserve the colored rims.
-  // All notes and their sustains are above every particle, even at Eclipse.
+  // All notes and their sustains are above every particle, even at Nova.
   for(let i=0;i<5;i++)gem(i,0,true,state)
   if(duel&&s.clash)rivalSeal(s.clash)
   notes(state)
@@ -4050,6 +4472,7 @@ function hit(lane,quality,combo){
  if(strikes.length>16)strikes.shift()
 }
 function reset(){
+ reset52()
  slow=stable=0;showTime=show=ultPower=iceStorm=0;eye=1
  burners.fill(0);power=tier=heldHeat=0;burst=-99
  duel=null;volley.length=0

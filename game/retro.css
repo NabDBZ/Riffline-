@@ -1,0 +1,47 @@
+.fsRail{grid-template-columns:repeat(8,minmax(0,1fr));gap:.78vw}
+.fsCard .fs-cart{background-size:cover;background-position:center;image-rendering:pixelated}
+.fs-cart img{display:block;position:absolute;left:15%;top:0;width:70%;height:49%;object-fit:contain;image-rendering:pixelated}
+.fsRail .fsCardName{font-size:clamp(14px,1.77vw,3.45vh)}
+body.retro:has(#cvShell) #art{background:repeating-linear-gradient(0deg,#0e113217,#0e113217 2px,#10042c47 2px,#10042c47 4px),radial-gradient(ellipse at 30% 50%,#395296,#291957 54%,#0f112c)}
+#cvShell{display:grid;grid-template-columns:1.17fr 1fr;gap:3%;height:min(73vh,56vw);width:min(89vw,145vh);margin:auto;--hot:#ffe06b;font-size:min(1.24vw,2.06vh)}
+#cvShell>div{display:flex;flex-direction:column;min-width:0;gap:1.18vh}
+.cvLeft h2{font-family:var(--strong);font-style:italic;font-weight:1000;font-size:3.4em;letter-spacing:-.024em;line-height:1;color:#fff2c2;text-transform:uppercase;text-shadow:0 .062em #ef528f,0 .12em #190c3e}
+.cvLeft h2 i{color:#71fff3}
+.cvRight{align-self:end;background:#181436fc;box-shadow:0 0 0 3px #9985eb,inset 0 0 0 4px #44357e,0 .55em #0c0926;padding:1.3em;justify-content:space-between;height:100%}
+.cvRight .cvTop{display:flex;justify-content:space-between;font-size:1.16em;align-items:center;color:#7afaff;font-weight:900}
+.cvTop small{color:var(--hot);font:900 1em var(--mono)}
+#cvShell .cvSong{width:100%;height:17%;min-height:3.9em;background:#352f61;display:flex;align-items:center;gap:.82em;padding:.64em}
+.cvSong>span{min-width:0;flex:1}
+.cvSong>svg{width:1em}
+.cvSong span>*{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cvSong b{font-weight:900;font-size:1.2em}
+#cvShell button{clip-path:none;border:2px solid #6e5fa1;border-radius:3px;min-width:0;background:#201a45;padding:.54em .79em;line-height:1.16}
+#cvShell .choice{flex:none;height:2.85em;justify-content:space-between}
+#cvShell .choice .value{color:#fff4c9;font-size:1em}
+#cvShell .choice small{font-size:.76em;color:#bab4ef;letter-spacing:.045em}
+#cvShell .cvBooth{position:relative;box-shadow:0 0 0 3px var(--lamp),0 .42em #100933;flex:1;min-height:0;margin:1.27vh 3px 1vh;overflow:hidden;isolation:isolate}
+#cvArt,#cvFans{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+.cvBadge{position:absolute;background:#211530e6;font:900 .86em var(--mono);padding:.35em .6em;right:.7em;bottom:.69em;color:var(--lamp)}
+.cvDoll{position:absolute;left:24%;width:52%;height:60%;top:var(--feet);transform:translateY(-86%);display:grid;place-items:center;pointer-events:none}
+.cvDoll>.player41,.cvDoll>.wear41,.cvDoll>svg{position:relative!important;inset:auto!important;width:100%!important;height:100%!important;object-fit:contain}
+.cvDoll .sculpt41,.cvDoll .person41{object-fit:contain}
+.cvTools{display:flex;gap:.6em}
+#cvShell .btn{font-size:.88em;flex:1;justify-content:center;font-weight:800;gap:.54em}
+#cvShell .cvShop{color:#84f8e6;border-color:#6a71ab;flex:none;min-height:2.7em}
+#cvShell .cvPlay{width:100%;display:flex;align-items:center;justify-content:space-between;background:#ffca38;color:#1a1139;font:italic 1000 1.7em var(--heading);text-transform:uppercase;padding:.43em .56em;box-shadow:0 .19em #d06a32}
+.cvPlay b{font:900 .44em var(--mono);border:2px solid;padding:.27em .46em}
+#cvShell .cvPlay svg{width:.91em;height:.91em}
+#cvShell button.on{border-color:#fff4a1;background:#4b3283;box-shadow:0 0 0 .15em #ffc141,0 .29em #18102f}
+#cvShell .cvPlay.on{color:#100f27;background:#79ffde;box-shadow:0 0 0 .13em #4ee7ff,0 .24em #3768ae}
+#hud.retro #songname,#hud.retro #part,#hud.retro #mission{filter:drop-shadow(0 0 2px #070228) drop-shadow(0 0 6px #070228)}
+#hud.retro #songname{font-family:var(--mono);font-weight:900;letter-spacing:-.06em}
+@media(max-aspect-ratio: 5/4){#cvShell{height:65vh}#cvShell .choice{height:3.4em}}
+
+.cvDoll:has(.person41),.cvDoll:has(svg):not(:has(.model41)){transform:translateY(-91%);height:53%}
+#cvFans{pointer-events:none}
+
+#cvShell .cvStyles50{display:grid;grid-template-columns:1.18fr 1fr;gap:.55em}
+#cvShell .cvStyles50 .choice{justify-content:center;flex-direction:column;align-items:stretch;padding:.19em .52em;gap:.13em;height:3.13em}
+#cvShell .cvStyles50 small{text-align:center;font-size:.66em}
+#cvShell .cvStyles50 .value{justify-content:space-between;line-height:1.1;white-space:nowrap;font-size:.94em}
+#cvShell .cvStyles50 .value svg{height:.95em;width:.95em;flex:none}

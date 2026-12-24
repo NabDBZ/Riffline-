@@ -114,7 +114,42 @@ static void listenHID(void) {
     refresh();
     [win makeFirstResponder:web];
     static BOOL firstVisit = YES;
-    if (firstVisit && [NSProcessInfo.processInfo.arguments containsObject:@"--billie"]) {
+    if (firstVisit && [NSProcessInfo.processInfo.arguments containsObject:@"--home52"]) {
+        [view evaluateJavaScript:@"[page,active[focus]?.dataset.fs,!!document.querySelector('.fsPort'),document.querySelector('.fsRail .fsCard')?.textContent,document.querySelectorAll('.fsRail .fsCard').length,document.querySelectorAll('.fsTab').length,songs().length].join(' / ')" completionHandler:^(id result, NSError *error) {
+            NSLog(@"Riffline • Accueil %@ • %@ • %@",result ?: error.localizedDescription, devices[@"Kramer"] ?: @"Kramer absente au lancement", devices[@"Kramer2"] ?: @"J2 clavier");
+        }];
+    }
+    else if (firstVisit && [NSProcessInfo.processInfo.arguments containsObject:@"--hall48"]) {
+        [view evaluateJavaScript:@"Hall.open()" completionHandler:^(id result, NSError *error) {
+            if (error) { NSLog(@"Riffline • Régie indisponible %@", error.localizedDescription); return; }
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC), dispatch_get_main_queue(), ^{
+                [view evaluateJavaScript:@"[page,songs().length,Hall.halls.length,!!document.querySelector('.sample47'),!!Auditorium.atlas(),Stage.stageGL()].join(' / ')"
+                    completionHandler:^(id info, NSError *err) {
+                        NSLog(@"Riffline • Régie %@ • %@", info ?: err.localizedDescription, devices[@"Kramer"] ?: @"Kramer absente");
+                    }];
+            });
+        }];
+    }
+    else if (firstVisit && [NSProcessInfo.processInfo.arguments containsObject:@"--cartouche"]) {
+        [view evaluateJavaScript:@"mode='retro';lobby();[page,mode,Cart.ids.length,songs().length,!!document.getElementById('cvFans')].join(' / ')" completionHandler:^(id info, NSError *error) {
+            NSLog(@"Riffline • Cartouche %@ • %@", info ?: error.localizedDescription, devices[@"Kramer"] ?: @"Kramer…");
+        }];
+    }
+    else if (firstVisit && ([NSProcessInfo.processInfo.arguments containsObject:@"--cart-styles"] ||
+                            [NSProcessInfo.processInfo.arguments containsObject:@"--locker"])) {
+        NSString *entry = [NSProcessInfo.processInfo.arguments containsObject:@"--locker"] ?
+            @"Locker.open();" : @"Shop.cartridge(()=>home('retro'));Shop.inspect(Shop.closet.get('c'+Cart.ids[0]));";
+        NSString *details = @"[page,songs().length,document.querySelector('.buySide41 h2')?.textContent,document.querySelectorAll('[data-variant]').length,!!document.querySelector('.lockerGrid')].join(' / ')";
+        [view evaluateJavaScript:[entry stringByAppendingString:details] completionHandler:^(id info, NSError *error) {
+            NSLog(@"Riffline • Styles %@", info ?: error.localizedDescription);
+        }];
+    }
+    else if (firstVisit && [NSProcessInfo.processInfo.arguments containsObject:@"--cart-shop"]) {
+        [view evaluateJavaScript:@"Shop.cartridge(()=>home('retro'));[page,Cart.ids.length].join(' / ')" completionHandler:^(id info, NSError *error) {
+            NSLog(@"Riffline • Cartouche %@ • %@", info ?: error.localizedDescription, devices[@"Kramer"] ?: @"Kramer…");
+        }];
+    }
+    else if (firstVisit && [NSProcessInfo.processInfo.arguments containsObject:@"--billie"]) {
         [view evaluateJavaScript:@"Shop.open();Shop.inspect(Shop.closet.get('c46'));[page,document.querySelector('[data-model41]')?.dataset.model41,!!document.querySelector('canvas.sculpt41')].join(' / ')" completionHandler:^(id info, NSError *error) {
             NSLog(@"Riffline • Boutique %@ • %@", info ?: error.localizedDescription, devices[@"Kramer"] ?: @"Kramer…");
         }];
@@ -186,7 +221,7 @@ static void listenHID(void) {
                        NSWindowStyleMaskMiniaturizable | NSWindowStyleMaskResizable;
     win = [[NSWindow alloc] initWithContentRect:frame styleMask:style backing:NSBackingStoreBuffered defer:NO];
     win.delegate = self;
-    win.title = @"Riffline 4.6  ·  Port-Cassette";
+    win.title = @"Riffline 5.2.0  ·  Double Trouble";
     win.contentMinSize = NSMakeSize(MIN(960, NSWidth(frame)), MIN(620, NSHeight(frame)));
     win.appearance = [NSAppearance appearanceNamed:NSAppearanceNameDarkAqua];
     win.collectionBehavior = NSWindowCollectionBehaviorFullScreenPrimary;

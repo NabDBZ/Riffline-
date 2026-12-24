@@ -196,3 +196,32 @@ svg.cut41>svg{overflow:hidden!important}
 .market .look42 .buySide41{gap:1.15vh}
 .market .look42 .choice{min-height:6.4vh}
 .market .look42 .buySide41 h2{font-size:min(4.9vw,7vh)}
+
+/* One card per performer, with an independent strip of costume portraits. */
+.inspect41.hasStyles50{margin:0 1.65vw;gap:3.8vw;grid-template-columns:1.13fr minmax(0,1fr)}
+.inspect41.hasStyles50 .buySide41{min-width:0;gap:1.16vh}
+.inspect41.hasStyles50 .buySide41 h2{font-size:min(3.98vw,6.1vh);white-space:nowrap}
+.inspect41.hasStyles50 .buySide41 .btn{min-height:0;padding:.55em .95em;font-size:min(1.34vw,2.13vh)}
+.inspect41.hasStyles50 .buySide41 .cta{min-height:5.9vh;font-size:min(2vw,3.16vh);padding:.53em .95em}
+.variants50{background:linear-gradient(110deg,#0e1021eb,#141627a3);border:1px solid #ffffff26;border-radius:.48vw;padding:1.2vh 1vw 1.72vh;margin:.36vh 0 .7vh}
+.styleLine50,.strip50{display:flex;align-items:center;gap:min(.52vw,.88vh)}
+.styleLine50{justify-content:space-between;margin:0 .15vw 1.27vh}
+.styleLine50 b{font:900 italic min(1.68vw,2.73vh)/1.1 var(--heading);text-transform:uppercase;color:#fff5d6;letter-spacing:.015em}
+.styleLine50 small{font:700 min(1vw,1.63vh)/1.15 var(--mono);color:var(--market)}
+.strip50 button{position:relative;flex:1;min-width:0;max-width:min(5.65vw,9.6vh);aspect-ratio:.86;overflow:hidden;background:radial-gradient(ellipse at 50% 38%,color-mix(in srgb,var(--hue) 86%,white),color-mix(in srgb,var(--hue) 45%,#171328) 78%);border-radius:.32vw;border:1px solid #ffffff4f;isolation:isolate;box-shadow:0 .15em #0005}
+.strip50 button[aria-pressed=true]{outline:.32vh solid #fff7ae;outline-offset:.14vh;box-shadow:0 0 1.2vw #ffcb514d}
+.strip50 button:hover{border-color:white;filter:brightness(1.15)}
+.strip50 .still41{transform:scale(1.43);transform-origin:50% 12%;z-index:-1}
+.strip50 button i,.strip50 button em{position:absolute;display:block;font:900 min(.8vw,1.35vh)/1.1 var(--heading);padding:.22em .29em .15em;background:#100e22eb;border-radius:.16vw;bottom:0;right:0;color:#97ffe3}
+.strip50 button em{bottom:auto;right:auto;left:0;top:0;color:#ffe373}
+.strip50 button i{max-width:100%;text-transform:uppercase}
+.strip50 button i:not(:empty){font-size:min(.72vw,1.29vh)}
+.inspect41.hasStyles50 .buySide41 .money41{font-size:min(1.67vw,2.73vh)}
+#focus41 .naming41 h2.long50{font-size:min(2.29vw,3.78vh);white-space:normal}
+
+/* The full Pogo family fits on two rows, keeping the action list visible. */
+.strip50.multi52{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:min(.52vw,.83vh)}
+.strip50.multi52 button{width:100%;aspect-ratio:1;max-width:7.1vh}
+.inspect41.hasStyles50:has(.multi52) .buySide41{gap:.92vh}
+.inspect41.hasStyles50:has(.multi52) .variants50{padding-block:.74vh 1.34vh}
+.inspect41.hasStyles50:has(.multi52) .buySide41 h2{font-size:min(3.81vw,5.82vh)}

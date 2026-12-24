@@ -5,8 +5,9 @@ const genres=['rock','rap','metal','pop','blues','alt','rave', 'kop', 'lantern',
 const names=['Rock','Rap','Métal','Pop','Blues','Alternatif','Rave','Virage nord','Veillée','Punk','Disco','Rodéo']
 const energy=['Doux','Concert','Déchaîné']
 const tags=['Gradins','Plein ciel','Fonderie','Dôme','Plein air','Théâtre','Station','Sommets','Océanarium','Côte rétro','Port industriel','Forêt polaire','Vitraux','Club vinyle','Mur de son','Dirigeables',...(window.Worlds?.sets||[]).map(s=>s[1])]
-const levels40=[10,25,50,100,150,200]
-const names40=['Heat','Fever','Overdrive','Rockstar','Godspeed','Eclipse']
+const levels40=[10,25,50,100,150,200,300]
+const names40=['Heat','Fever','Overdrive','Rockstar','Godspeed','Eclipse','Nova']
+const spectrum52=['#78edff','#86ffcc','#edff88','#ffcd65','#ff9275','#ff90ce','#c7acff']
 const specials=['Dragon rouge','Supernova','Foudre','Distorsion','Berserker']
 const rank=c=>{let i=0;while(i<levels40.length&&c>=levels40[i])i++;return i}
 const descriptions=['Les riffs et les notes tenues guident le jeu.','Cherche les rimes et les accents de basse.','Attaque les répétitions au médiator.','Repère les couleurs du refrain et rejoue-les à son retour.','Laisse respirer les fins de phrase et tiens les notes.','Alterne les attaques et les réponses mélodiques.']
@@ -46,8 +47,13 @@ function plan(s,settings=cfg,concert=mode){
  const audience=settings.audience<0?autoFan:settings.audience
  return {house,profile,audience,genre:genres[audience],fx:settings.fx}
 }
+// Keep the physical hall separate from the optional Arcade set. A user
+// trying a skin in the store or rehearsing never edits the Arcade override.
+const shows52=()=>window.Show52?.venues||[]
+const savedShow=()=>window.Face52?.state?.global?shows52()[Face52.state.show]:null
 function tag(s){
- return btn('<small>Scène et foule</small><span class="value">'+halls[plan(s).house]+icon('next')+'</span>',()=>{const ix=focus;open(()=>lobby(ix),s)},'choice hallChoice')
+ const live=mode==='arcade'&&savedShow()
+ return btn('<small>Scène et foule</small><span class="value">'+(live?.name||halls[plan(s).house])+icon('next')+'</span>',()=>{const ix=focus;open(()=>lobby(ix),s)},'choice hallChoice')
 }
 function tip(s,role){
  const profile=natural(s)
@@ -56,9 +62,11 @@ function tip(s,role){
  return ['Suis la pulsation de la guitare et ses contretemps.','Marque le kick et la caisse claire.','Joue les riffs coupés et les attaques du médiator.','Marque les temps forts et les contretemps du refrain.','Laisse rebondir les contretemps.','Réponds aux variations de la batterie.'][profile]
 }
 let state,sample,backTo,previewFrame,started=0,last=-1,demo=-1,until=0
-let fitting=-1
+let fitting=-1,arcadeDesk=false,showIndex=-1
 function open(back=()=>home(7),song=chosen(),trySet=-1){
  fitting=trySet
+ arcadeDesk=fitting<0&&['arcade','control'].includes(mode)&&!!window.Face52?.state&&shows52().length>0
+ showIndex=arcadeDesk?(savedShow()?.id??-1):-1
  backTo=back;sample=song;state={trackStyle:cfg.trackStyle||0,house:cfg.house,audience:cfg.audience,fx:cfg.fx,theme:cfg.theme}
  if(state.house>=16&&!Shop.available(state.house-16))state.house=-1
  if(!stageReady){Stage.init($('world'));stageReady=true}
@@ -68,24 +76,49 @@ function screen(at=0){
  cancelAnimationFrame(previewFrame)
  clear('control',backTo);document.body.className='lobby control'
  const p=plan(sample,state),theme=themeIds[state.theme]||sample.theme
+ const live=shows52()[showIndex]
+ const ownHouse=p.house
+ if(live){p.house=live.house;p.show52=live.id}
+ if(window.Face52?.state){
+  p.pet52=Face52.state.pet;p.celebration52=Face52.state.celebration
+ }
  if(fitting>=0)p.house=16+fitting
+ const english=window.Lang?.english()
  const cycle=(label,key,list,auto=false,autoName='')=>{
   const v=state[key]
-  return choice(label,v<0?'Auto · '+autoName:list[v],dir=>{
+  return choice(label,key==='house'&&live?(english?'Restore hall':'Revenir à la salle'):v<0?'Auto · '+autoName:list[v],dir=>{
+   if(key==='house'&&live){showIndex=-1;screen(focus);return}
    let next=v
    do{next=auto?wrap(next+1+dir,list.length+1)-1:wrap(next+dir,list.length)}
    while(key==='house'&&next>=16&&!Shop.available(next-16))
    state[key]=next;screen(focus)
   })
  }
- const controls=(fitting>=0?'':cycle('Salle','house',halls,true,halls[p.house]))+cycle('Public','audience',names,true,names[p.audience])+
+ const room=fitting>=0?'':cycle('Salle','house',halls,true,halls[ownHouse])
+ const showChoice=arcadeDesk?choice('Showtime',live?.name||(shows52().length+(english?' venues':' scènes')),dir=>{
+  showIndex=wrap(showIndex+dir+1,shows52().length+1)-1
+  screen(focus)
+ },'choice showChoice52'+(live?' active52':'')):''
+ const controls=room+showChoice+cycle('Public','audience',names,true,names[p.audience])+
   cycle('Éclairage','theme',['Auto · '+themes[themeIds.indexOf(sample.theme)],...themes.slice(1)])+cycle('Effets','fx',energy)+cycle('Piste','trackStyle',['Assortie','Classique'])
- const saveChanges=()=>{Object.assign(cfg,state);saveCfg();backTo()}
+ const saveChanges=()=>{
+  Object.assign(cfg,state);saveCfg()
+  if(arcadeDesk){
+   Face52.state.global=!!live
+   if(live)Face52.state.show=live.id
+   Face52.saveState()
+  }
+  backTo()
+ }
  const moves=['Cornes et poings levés sur les riffs.','Les casquettes se balancent sur la basse.','Les premiers rangs secouent la tête.','Une vague de bracelets traverse la salle.','Le public se balance à mi-tempo.','Les téléphones illuminent la fosse.','Les bâtons lumineux pulsent sur les temps.','Les tribunes se répondent à coups de drapeaux.','Des lumières chaudes suivent les mouvements du public.','Les crêtes bondissent dans le pogo.','Les rangées de lunettes fluo dansent en décalé.','Les chapeaux marquent le balancement du rythme.']
- const dots=halls.map((h,i)=>i>=16&&i!==p.house&&!Shop.available(i-16)?'':'<i class="'+(i===p.house?'now':'')+'"></i>').join('')
- const label=fitting>=10&&!Shop.available(fitting)?'Passe de saison':fitting>=0?'Essai boutique':String(p.house+1).padStart(2,'0')+' / '+halls.length
- const head='<div class="halltitle"><small>'+label+' · '+tags[p.house]+'</small><h2>'+halls[p.house]+'</h2><div>'+dots+'</div><strong id="demo40"></strong></div>'
- shell(head+Arena.concertView(Career.data.look,p.house,true)+'<div class="stack soundDesk">'+title('Aperçu en direct   /   '+names[p.audience],'Régie')+controls+'<p>'+moves[p.audience]+'</p>'+(fitting>=0?btn('Retour à la boutique',backTo,'cta'):btn('Appliquer',saveChanges,'cta')+btn('Tout en auto',()=>{state={trackStyle:0,house:-1,audience:-1,fx:1,theme:0};screen(0)}))+'</div>',at,'<span class="hint">'+dot(2)+dot(3)+' Changer</span><span class="hint">'+dot(4)+' Ultime suivant</span>')
+ const catalog=live?shows52():halls,index=live?live.id:p.house
+ const dots=catalog.map((h,i)=>i>=16&&i!==index&&!Shop.available(i-16)?'':'<i class="'+(i===index?'now':'')+'"></i>').join('')
+ const label=fitting>=10&&!Shop.available(fitting)?'Passe de saison':fitting>=0?'Essai boutique':String(index+1).padStart(2,'0')+' / '+catalog.length
+ const head='<div class="halltitle"><small>'+label+' · '+(live?'Showtime':tags[p.house])+'</small><h2>'+(live?.name||halls[p.house])+'</h2><div>'+dots+'</div><strong id="demo40"></strong></div>'
+ const tip=live?live[english?'en':'fr']:moves[p.audience]
+ const reset=()=>{showIndex=-1;state={trackStyle:0,house:-1,audience:-1,fx:1,theme:0};screen(0)}
+ shell(head+Arena.concertView(Career.data.look,p.house,true)+'<div class="stack soundDesk'+(arcadeDesk?' extended52':'')+'">'+title('Aperçu en direct   /   '+names[p.audience],'Régie')+controls+'<p>'+tip+'</p>'+(fitting>=0?btn('Retour à la boutique',backTo,'cta'):btn('Appliquer',saveChanges,'cta')+btn('Tout en auto',reset))+'</div>',at,'<span class="hint">'+dot(2)+dot(3)+' Changer</span><span class="hint">'+dot(4)+' Ultime suivant</span>')
+ Stage.place47(document.querySelector('.sample47'))
  const step=.38,look=Career.data.look
  const demoChart=[0,2,[1,3],2,1,0,1,[2,4],3,1,2,3,4,[0,2],1,3].map((v,i)=>({
   l:Array.isArray(v)?v[0]:v,lanes:Array.isArray(v)?v:null,
@@ -96,7 +129,7 @@ function screen(at=0){
  function tick(){
   if(page!=='control')return
   const clock=performance.now(),t=(clock-started)*.001,ix=Math.floor(t/step),stamp=until>clock&&p.fx>0
-  const combo=stamp?200:3+ix%40*6,k=rank(combo)
+  const combo=stamp?200:3+ix%40*8,k=rank(combo)
   if(last!==ix||!row.length){
    const v=demoChart[ix%16]
    previewHeld=new Set(v.lanes||[v.l])
@@ -106,7 +139,9 @@ function screen(at=0){
   }
   const msg=stamp?specials[demo]+'  /  '+names40[k-1]:!p.fx?'Effets doux  /  Ultimes masqués':(k?names40[k-1]:'Série')+'  /  '+combo
   if(badge.textContent!==msg)badge.textContent=msg
+  const from52=t-t%(step*40)
   Stage.draw({...p,classicTrack:state.trackStyle===1,streak:k,deck:0,axe:look.axe,trail:look.trail,ultimate:stamp?demo:-1,
+   from52,to52:from52+step*40,
    ultLeft:stamp?(until-clock)/5200:0,songId:p.house===1?sample.id:'regie',
    duration:step*40,time:t,showTime:t%(step*40),clock:clock*.001,mode:'arcade',held:previewHeld,
    notes:row,idx:0,lanes:5,speed:2.18,energy:.58+.25*Math.cos(t*Math.PI/step),drop:Math.max(0,1-t%(step*8)),
@@ -129,8 +164,12 @@ function live(g,boost){
   battle.classList.toggle('solo32',k>=1&&g.fx>0)
   battle.classList.toggle('encore32',boost&&g.fx>0)
   target.dataset.rank=k
-  const label=k?names40[k-1]:'Série'
-  target.innerHTML='<div>'+levels40.map((n,i)=>'<i class="'+(i<k?'on':'')+'"></i>').join('')+'</div><small>'+label+(k<6?' → '+levels40[k]:'')+'</small>'
+  const label=k?names40[k-1]:'Série',nova=k===levels40.length
+  const bars=levels40.map((n,i)=>{
+   const tint=nova&&g.fx>0?' style="--heat32:'+spectrum52[i]+'"':''
+   return '<i class="'+(i<k?'on':'')+'"'+tint+'></i>'
+  }).join('')
+  target.innerHTML='<div>'+bars+'</div><small>'+label+(nova?' · '+levels40[k-1]:' → '+levels40[k])+'</small>'
  }
  return k
 }

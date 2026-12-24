@@ -1,0 +1,17 @@
+/* Technique reference. No extra overlay on the live stage. */
+.f52Guide{display:grid;grid-template-columns:1.14fr 1fr;gap:min(4vw,7vh);margin:auto;width:min(90vw,148vh);align-items:center;--hot:#82ffe4}
+.f52Demo{position:relative;isolation:isolate;background:radial-gradient(ellipse at 83% 15%,#543590,#1e1b3b 58%,#0d1323);border:1px solid #ded7ff38;border-top:4px solid #85ffe4;box-shadow:0 1vw 4vw #08071680;padding:3.5vh 2.1vw;overflow:hidden}
+.f52Demo:before{content:"";position:absolute;inset:0;z-index:-1;background:repeating-linear-gradient(127deg,transparent 0 1.8vw,#9283f70c 1.8vw 2.1vw)}
+.f52Demo small{display:block;font:700 min(1vw,1.68vh)/1.25 var(--mono);color:var(--hot);letter-spacing:.08em;text-transform:uppercase}
+.f52Demo h2{margin:.12em 0 .26em;font:900 italic min(4.3vw,7.3vh)/1 var(--heading);letter-spacing:-.04em;text-transform:uppercase}
+.f52Example{display:block;width:100%;height:34vh;background:#0d1021b5;border-radius:.45vw;border:1px solid #b3b0fa2d}
+.f52Demo p{min-height:4.4em;margin-top:2.4vh;font-size:min(1.36vw,2.26vh);line-height:1.45;color:#f9f6ff}
+.f52Choices{display:grid;grid-template-columns:1fr 1fr;gap:.7vh .45vw;margin-bottom:2.4vh}
+.f52Choices button{display:flex;align-items:center;gap:.7vw;padding:.67em .9em;font:800 italic min(1.32vw,2.04vh)/1 var(--heading);text-transform:uppercase;white-space:nowrap;background:#252139;color:#eeeafa;border-left:.21em solid transparent}
+.f52Choices i{font:800 .78em var(--mono);opacity:.67}
+.f52Choices button:hover{background:#3b3652}
+.f52Choices .f52Current{color:#141327;background:var(--hot);border-color:#fff}
+.f52Guide .stack{gap:1.15vh}
+.f52Guide .choice{font-size:min(1.27vw,2.1vh);padding:.7em 1em}
+.f52Guide .cta{font-size:min(2.1vw,3.4vh);padding:.5em 1em}
+@media(prefers-reduced-motion:no-preference){.f52Move{animation:f52Float 1.9s ease-in-out infinite alternate}@keyframes f52Float{from{transform:translateY(-7px)}to{transform:translateY(6px)}}}

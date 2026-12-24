@@ -51,7 +51,7 @@ async function start(){
   return result.canceled?[]:library.pick(result.filePaths)
  })
  win=new BrowserWindow({width:1440,height:900,minWidth:960,minHeight:600,show:!test,
-  backgroundColor:'#110e19',title:'Riffline 4.6 · Port-Cassette',autoHideMenuBar:true,
+  backgroundColor:'#110e19',title:'Riffline 5.2.0 · Double Trouble',autoHideMenuBar:true,
   icon:path.join(__dirname,'..','assets','Riffline.ico'),
   webPreferences:{sandbox:true,nodeIntegration:false,contextIsolation:true,preload:path.join(__dirname,'preload.cjs'),backgroundThrottling:!test}})
  win.removeMenu()
@@ -68,6 +68,9 @@ async function start(){
   const result=await win.webContents.executeJavaScript(`(async()=>{
     if(!window.RifflinePC||!window.Crates?.supported()||page!=='home')throw Error('Accueil')
     await Crates.restore()
+    const cards=[...document.querySelectorAll('.fsRail .fsCard')].map(el=>el.dataset.fs)
+    if(cards.length!==18||new Set(cards).size!==18||cards[0]!=='arcade'||!cards.includes('coop')||!cards.includes('arena'))throw Error('Modes de jeu')
+    if(document.querySelectorAll('.fsTab').length!==5||!document.querySelector('.fsPort'))throw Error('Accueil de saison')
     if(songs().length!==12||typeof require!=='undefined')throw Error('Catalogue')
     const s=await playable(songs()[0],0)
     if(!s.buffer||!chartOf(s,'lead',1).length||await Music.loadAudience()===false)throw Error('Audio')
@@ -75,7 +78,13 @@ async function start(){
     if(!document.querySelector('.shelves'))throw Error('Bibliothèque')
     Locker.pogo()
     if(!document.querySelector('[data-model41] canvas.sculpt41'))throw Error('Pogo WebGL')
-    return [songs().length,s.buffer.duration,page]
+    cfg.excerpts=false
+    mode='retro'
+    lobby(0)
+    if(!document.getElementById('cvArt')||Cart.ids.length!==60||!Foundry.thumbnail(157,null,150))throw Error('Cartouche 16')
+    const clip=await CartAudio.render(Music.ctx,s.buffer,2,[],0,.5)
+    if(clip.sampleRate!==11025||Math.abs(clip.duration-.5)>.0001)throw Error('Pocket 8')
+    return [songs().length,s.buffer.duration,page,Cart.ids.length,clip.sampleRate]
   })()`,true)
   console.log('Riffline OK',result)
   app.exit(0)

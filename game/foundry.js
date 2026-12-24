@@ -91,7 +91,7 @@ function sculpt(input,body=0,gear={}){
  const sections=[],joints=[],points=[]
  const pogo=id===42,keeper=id===43
  const hat=gear.hat||(keeper?38:0),shoes=gear.shoes||(keeper?38:0)
- const jacket=gear.jacket||0,axe=equippedAxe(id,{axe:gear.axe,body})
+ const jacket=gear.jacket||0,axe=(!gear.axe&&!body&&variant?.axe)||equippedAxe(id,{axe:gear.axe,body})
  const instrument=window.Axes?.list?.[axe-1]
  const [fabric,piping]=swatch42(jacket,Jackets42)
  let M=T(),shade=[],finish=0,fixed=false,manga=false,inlay=false
@@ -175,14 +175,30 @@ function sculpt(input,body=0,gear={}){
  function part(key){
   const end=points.length/10
   if(end===(sections[sections.length-1]||0))return
+  // The lower panels on full-size coats extend past the boots of the
+  // cartridge cast. Shorten only the skirt, leaving the lapels in place.
+  if(key==='coat47'&&(variant?.cart!=null||variant?.cast!=null)){
+   const start=(sections.at(-1)||0)*10
+   let hem=-.21
+   for(let n=start+1;n<points.length;n+=10)hem=Math.min(hem,points[n])
+   const length=(cartFit[variant.cart]||Cast52.fit[variant.cast])[5]>1?.273:.327
+   if(hem<-.21-length){
+    const k=length/(-.21-hem)
+    for(let n=start+1;n<points.length;n+=10)if(points[n]<-.21){
+     points[n]=-.21+(points[n]+.21)*k
+     points[n+3]/=k
+    }
+   }
+  }
   sections.push(end);joints.push(key)
  }
  const toolbox={box,ball,poly,rod,disc,tube,star,group,ink,white,rubber,chrome,gold}
  const king=[0,6,11].includes(id),wing=id===10||id===11,ears=[0,5,9].includes(id)
  // Accessories for the new editions use real sockets, so the head, arms,
  // costume and back ornament each follow their own part of the rig.
- if(guest>=0){
-  for(const {bone,slot,data} of blender('crew'+guest)){
+ if(guest>=0||variant?.cast!=null){
+  const parts=variant?.cast!=null?blender('cast52_'+variant.cast):variant?.cart!=null?Cart.bake(variant):blender('crew'+guest)
+  for(const {bone,slot,data} of parts){
    if(slot&&gear[slot])continue
    for(let j=0;j<data.length;j+=8192)points.push(...data.subarray(j,j+8192))
    part(bone)
@@ -255,7 +271,7 @@ function sculpt(input,body=0,gear={}){
 
 
  if(pogo)for(const {bone,slot,data} of blender('pogo')){
-  if(slot&&gear[slot])continue
+  if(slot==='hat'&&variant?.cast>=10||slot&&gear[slot])continue
   for(let i=0;i<data.length;i+=8192)points.push(...data.subarray(i,i+8192))
   part(bone.startsWith("leg")?"shin"+bone.slice(3):bone)
  }
@@ -1014,6 +1030,15 @@ function arm(frames,side,wrist,roll,guest,jacket){
  frames['lower'+side]=mul(frames.body,aim(elbow,hand))
  frames['hand'+side]=mul(frames.body,mul(wrist,R(0,0,roll)))
 }
+// The authored facial anchors and foot positions are in Blender grid units.
+const cartFit=[
+ // eyes, mouth, crown, width, stance, ankle lift, shoulders
+ [20.9,14.85,30,1.24,7.9,1.3,.95],[21.4,14.93,31,1.18,6.8,-1,.86],
+ [20.2,15.3,30,1.22,7.4,.6,.88],[21.2,14.8,29,1.2,8,2.5,.97],
+ [21.9,15.6,30,1.15,9,-1.4,.86],[20.1,14.55,30.7,1.23,7,-.6,.92],
+ [21.6,17,31.5,1.26,8.7,2.3,1.07],[21.7,15.4,29.8,1.14,9.3,-1.1,.86],
+ [20.7,14.8,31.4,1.31,6,1.5,.9],[21.4,11.6,29,1.34,8.5,1.9,1.11]
+]
 function rig(id,t,angle,impact,state){
  const {q,sweep,lane,solo,pose,sustain,tap,still}=state
  const pulse=cos(q),step=sin(q*.5),drift=sin(q*.25),snap=sin(q-.31),wave=cos(q*.5)
@@ -1056,12 +1081,69 @@ function rig(id,t,angle,impact,state){
  if(state.guest===0){nod=.13*snap;turn=.22*drift;tilt=.12*step;lift=.09*wave;dip=.04*pulse}
  if(state.guest===1){lean=.084*step;turn=-.16*wave;nod=.098*pulse;lift=.027*snap}
  if(state.guest===2){lean=.074*snap;tilt=.06*wave;lift=.102*step;turn=.17*snap;dip=.04*wave}
+ if(state.cast52!=null){
+  const hop=Math.max(0,snap)**2
+  switch(state.cast52){
+   case 0: tilt=.09*Math.tanh(2.6*wave);turn=.19*step;dip=.05*hop;lift=.054*snap;break
+   case 1: dip=.093*hop;tilt=.096*step;nod=.03*wave;turn=.09*drift;lean=.074*step;break
+   case 2: lean=.154*step;twist=.11*wave;nod=.13*snap;turn=-.17*step;lift=.116*step;break
+   case 3: tilt=.098*step;lean=.05*wave;dip=.059*hop;turn=.14*wave;break
+   case 4: turn=.136*wave;nod=.085*step;tilt=.064*pulse;lift=.158*hop;break
+   case 5: tilt=.096*drift;lean=.059*step;turn=.126*wave;lift=.15*sustain-.05*step;break
+   case 6: nod=.213*snap;lean=.125*step;turn=.18*Math.tanh(2*wave);lift=.149*step;break
+   case 7: turn=.14*Math.tanh(4*wave);nod=.09*Math.tanh(3.2*snap);dip=.043*hop;break
+   case 8: tilt=.093*step;lean=.068*wave;turn=-.19*step;lift=.063*cos(2*q);break
+   case 9: tilt=.117*wave;lean=-.069*wave;nod=.091*step;turn=.144*step;break
+   default: tilt+=.031*sin(.5*q+state.cast52);turn+=.056*sin(q*.25-state.cast52);break
+  }
+ }
+ if(state.cart!=null){
+  const i=state.cart
+  // Each character accents the same chart in a different way.
+  const hop=Math.max(0,snap)**2
+  turn=.109*sin(q*.25+i)+.053*lane
+  switch(i){
+   case 0: lean=.105*step;tilt=-.074*step;dip=.062*hop;lift=.092*wave;break
+   case 1: lean=.08*drift;tilt=.105*wave;nod=.094*snap;lift=.061*step;break
+   case 2: lean=.045*step;nod=.058*wave;turn+=.073*step;lift=.11*drift;break
+   case 3: dip=.096*hop;lean=.071*wave;tilt=.064*snap;lift=.109*snap;break
+   case 4: lean=-.095+.043*step;twist=.161*step;tilt=.072*wave;lift=.066*sin(q*2);break
+   case 5: lean=.092*step;tilt=.064*wave;dip=.036*wave;turn*=.77;break
+   case 6: lean=.082*Math.tanh(3*step);nod=.082*snap;lift=.106*Math.tanh(2*wave);break
+   case 7: dip=.064*hop;tilt=-.094*step;lean=.074*snap;lift=.09*wave;break
+   case 8: dip=.102*wave;lean=.074*drift;tilt=.086*step;lift=.11*drift;break
+   case 9: dip=.068*hop;lean=-.046*step;nod=.11*wave;lift=.083*snap;break
+  }
+ }
  if(pose===1){
   lean=.118*step;twist=.154*wave;nod=.096*snap;tilt=-.10*step;lift=.102*wave;dip=.04*wave
  }else if(pose===2){
   lean=.082*step;nod=.271*snap+.10;lift=.108*pulse+.12*impact;dip=.042*pulse;turn*=.36
  }else if(pose===3){
   lean=-.041+.036*wave;lift=.192+.063*snap;turn=.28-.062*lane;nod=.115+.077*step;tilt*=.45
+ }
+ const event=state.event52
+ if(event&&!still){
+  // The singer turns towards the pit, nods into the first chord, then
+  // answers the enemy on the same downstroke that damaged its health.
+  const {entry,salute,miss,shake,cast,answer,finish,kind}=event
+  tilt+=.16*salute-.085*cast-.101*shake
+  lean+=.095*salute-.138*cast-.11*miss+.084*answer
+  twist+=.085*shake-.16*cast+.19*answer
+  nod+=.29*miss+.147*salute-.13*answer-.14*finish
+  turn+=.29*shake+.175*answer-.132*cast
+  dip-=.091*miss+.062*salute
+  lift+=.157*salute-.149*miss-.108*cast+.12*answer
+  // Walk in from stage left, facing the centre of the stage.
+  angle+=1.23*entry
+  if(kind===1){lean-=.16*finish;turn+=.20*finish;lift+=.245*finish}
+  else if(kind===2){twist+=.225*finish;lift+=.146*finish;tilt+=.164*finish}
+  else if(kind===3){lean+=.116*finish;lift+=.24*finish;turn-=.142*finish}
+  else{lift+=.272*finish;lean-=.123*finish;tilt-=.105*finish}
+ }
+ if(state.slide&&!still){
+  lean+=.123*state.slide;dip-=.047*Math.abs(state.slide)
+  turn-=.14*state.slide;lift+=.071*Math.abs(state.slide)
  }
  // Keep the crown in frame. Increased power changes the accents rather
  // than the beat period. Held notes lean back into a soft vibrato.
@@ -1082,9 +1164,10 @@ function rig(id,t,angle,impact,state){
   frames.paddle=mul(world,pivot(0,-.416,-.161,-.067*amp*pulse,-flex,.136*amp*step))
   frames.paddleTip=mul(frames.paddle,pivot(-.409,-.53,-.595,0,.21*amp*sin(q*.5-.88),-.266*amp*sin(q*.5-.37)))
   frames.smile=frames.head
+  if(state.cast52===18)frames.orbit52=mul(frames.head,pivot(0,1.55,0,.085*wave,t*.79,.09*step))
   frames.bag=mul(frames.body,pivot(.62,-.219,0,.123*amp*wave,0,.09*amp*snap))
   if(!state.hat)frames.brim=mul(frames.head,pivot(0,1.265,0,.011*amp*wave-recoil,0,.011*amp*step))
-  const blink=.07+.93*Math.min(1,Math.abs(Math.cos(t*.967-.27))*11)
+  const blink=(.07+.93*Math.min(1,Math.abs(Math.cos(t*.967-.27))*11))*(1-.8*(event?.miss||0))
   for(const i of [-1,1]){
    frames['pupil'+i]=mul(frames.head,hinge42(.502*i,1.052,.574,size42(1,blink,1)))
    for(let j=0;j<3;j++){
@@ -1134,7 +1217,10 @@ function rig(id,t,angle,impact,state){
  const h=state.guest,pet=h>=3
  if(h>=0){
   const bob=.084*impact+.031*solo
-  if(h===4){
+  if(state.cast52===5){
+   // Cosmo floats with the sustain, including the lower body and custom boots.
+   frames.body=mul(world,mul(T(0,.054*wave+.11*sustain,0),torso))
+  }else if(h===4){
    // Nova glides in place and floats upward at the end of a sustained note.
    frames.body=mul(world,mul(T(0,.109*wave+.094*sustain,0),torso))
   }else if(h===5||h===6){
@@ -1143,42 +1229,66 @@ function rig(id,t,angle,impact,state){
   }
   frames.head=mul(frames.body,mul(T(0,0,0),pivot(0,pet?.298:.521,0,
    amp*(nod+.087*impact-.099*sustain),amp*(turn+.043*lane),amp*tilt)))
-  const brimY=pet?[1.401,1.355,1.414,1.591][h-3]:[1.48,1.431,1.373][h]
-  const scale=pet?[1.21,1.23,1.09,1.19][h-3]:[.922,.991,1.012][h]
+  const cast=state.cast52,fit=cartFit[state.cart]||(cast!=null?Cast52.fit[cast]:null)
+  if(cast===1)frames.head=mul(frames.head,hinge42(0,.34,0,size42(1+.071*snap,1-.086*snap,1+.033*snap)))
+  if(cast===3)for(let j=0;j<3;j++)frames['pearl'+j]=mul(frames.head,T(0,.047*sin(q+j*2)+.044*impact,0))
+  if(cast===8)for(let j=0;j<2;j++){
+   const factor=.98+.044*sin(q+j*PI)+.059*impact+.038*solo
+   frames['rays'+j]=mul(frames.head,hinge42(0,1,0,size42(factor,factor,1)))
+  }
+  const brimY=fit?fit[2]/21:pet?[1.401,1.355,1.414,1.591][h-3]:[1.48,1.431,1.373][h]
+  const scale=fit?fit[3]:pet?[1.21,1.23,1.09,1.19][h-3]:[.922,.991,1.012][h]
   frames.brim=mul(frames.head,mul(T(0,brimY,0),mul(R(.015*wave-recoil,0,sway),mul(size42(scale,scale,scale),T(0,-socketY,0)))))
-  const blink=state.still?1:.1+.9*Math.min(1,Math.abs(cos(t*(.733+h*.026)+h*1.957))*17)
-  const eyeY=[1.086,1.051,.92,1.022,1.008,1.045,1.292][h]
-  const mouth=[.732,.67,.65,.791,.83,.841,.795][h]
-  frames.smirk=mul(frames.head,hinge42(0,mouth,0,size42(1+.074*step,.81+.169*wave+.25*impact+.133*sustain,1)))
+  const blink=state.still?1:(.1+.9*Math.min(1,Math.abs(cos(t*(.733+h*.026)+h*1.957))*17))*(1-.81*(event?.miss||0))
+  const eyeY=fit?fit[0]/21:[1.086,1.051,.92,1.022,1.008,1.045,1.292][h]
+  const mouth=fit?fit[1]/21:[.732,.67,.65,.791,.83,.841,.795][h]
+  const cringe=event?.miss||0
+  frames.smirk=mul(frames.head,hinge42(0,mouth,0,size42(1+.074*step-.174*cringe,(.81+.169*wave+.25*impact+.133*sustain)*(1-1.66*cringe),1)))
   frames.tail47=mul(frames.body,pivot(0,-.429,-.32,.092*wave,.21*step,.14*wave+.15*impact))
   frames.antenna=mul(frames.head,pivot(0,1.458,0,.166*step,0,.145*sin(q-.47)-.085*impact))
   for(const side of [-1,1]){
    frames['blink'+side]=mul(frames.head,hinge42(0,eyeY,0,size42(1,blink,1)))
    frames['fan'+side]=mul(frames.head,pivot(side*.497,1.148,0,.075*snap,.091*drift,side*(h===4?.253:.14)*sin(.71*q-.6)+side*impact*.167))
    frames['winglet'+side]=mul(frames.body,pivot(side*.37,.04,-.26,0,.53*side*sin(q*1.5),(.35*snap+.17*impact)*side))
+   if(cast===0)frames['fan'+side]=mul(frames.head,pivot(0,1.64,0,.088*wave,0,.15*step+.066*impact*side))
+   if(cast===9)frames['fan'+side]=mul(frames.head,pivot(.64*side,1.32,0,.17*wave,.16*step,.21*sin(q-.6*side)))
    const tap=Math.max(0,side*step)**2
-   const adjust=h===4?frames.body:world,baseY=pet?-.532:-.495
-   const leg=mul(adjust,pivot(side*(pet?.32:.25),baseY,0,tap*(h===0?.191:.086),0,.028*wave))
+   const adjust=h===4||cast===5?frames.body:world,baseY=pet?-.532:-.495
+   const plant=mul(adjust,pivot(side*(pet?.32:.25),baseY,0,tap*(h===0?.191:.086),0,.028*wave))
+   const leg=fit&&cast==null?mul(plant,hinge42(0,-.42,0,size42(1,1-fit[5]/10,1))):plant
    frames['stride'+side]=leg
-   const x=side*(pet?.411:[.351,.423,.311][h])
-   const foot=mul(leg,pivot(x,pet?-.851:[-1.53,-1.273,-1.118][h],.026,-tap*.147-.045*impact,.119*side,0))
+   const x=side*(fit?fit[4]/21:pet?.411:[.351,.423,.311][h])
+   const foot=mul(fit&&(cast==null||state.shoes)?mul(plant,T(0,fit[5]/21,0)):leg,pivot(x,pet?-.851:[-1.53,-1.273,-1.118][h],.026,-tap*.147-.045*impact,.119*side,0))
    if(state.shoes){
-    const seat=mul(T(x,pet?-.821:[-1.516,-1.259,-1.104][h],0),mul(size42(.845,.833,.889),T(-side*.523,1.57,0)))
+    const seat=mul(T(x,pet?-.821:[-1.516,-1.259,-1.104][h],0),mul(size42(fit?1.01:.845,fit?.94:.833,fit?1.08:.889),T(-side*.523,1.57,0)))
     frames['foot'+side]=mul(foot,seat)
     frames['leg'+side]=mul(leg,seat)
    }else frames['foot'+side]=foot
   }
   if(state.edition===2)frames.halo47=mul(frames.body,pivot(0,.75,-.63,0,0,q*.084))
   if(state.jacket){
-   const x=[.726,1.19,.871,.918,.918,.918,.919][h]
+   const x=fit?fit[6]:[.726,1.19,.871,.918,.918,.918,.919][h]
    frames.coat47=mul(frames.body,mul(T(0,pet?-.055:-.018,0),size42(x,pet?1.42:h===2?1.22:1.374,h===1?1.16:pet?.864:.688)))
   }
  }
 
 
+ if(event?.entry&&!still){
+  // Rotate the whole leg around the hip so a custom boot follows its shin.
+  // supportShift still anchors the lower of the two soles on the stage.
+  for(const side of [-1,1]){
+   const forward=side*step
+   const walk=mul(T(0,event.salute*.098*Math.max(0,side*wave),0),
+    pivot(side*.31,-.37,0,-forward*.24*event.salute,0,forward*.27*event.salute))
+   for(const bone of ['leg','stride','shin','foot']){
+    const key=bone+side
+    if(frames[key])frames[key]=mul(walk,frames[key])
+   }
+  }
+ }
  let g=mul(T(0,.027*amp*snap,0),pivot(-.45,-.447,.709,0,-.023*amp*wave,amp*(lift+.108*sustain+.054*impact)))
  if(h>=0){
-  const factor=pet?.806:.83
+  const factor=cartFit[state.cart]?[.83,.77,.81,.77,.885,.79,.8,.86,.765,.85][state.cart]:pet?.806:.83
   const mount=mul(T(pet?-.365:-.37,pet?-.348:-.347,state.jacket?(h===1?.727:.641):h===1?.695:pet?.544:.421),mul(size42(factor,factor,factor),T(.45,.447,-.709)))
   g=mul(mount,g)
  }
@@ -1188,13 +1298,22 @@ function rig(id,t,angle,impact,state){
  const fret=1.147-lane*(pose===3?.162:.127)+.019*vib
  const path=sweep*(pose===2?.228:pose===1?.172:.199)
  arm(frames,1,mul(strings,T(fret,-.013+.018*vib,.251+.045*tap)),.077+.071*vib,h,state.jacket)
- arm(frames,-1,mul(strings,T(.014+.097*tap+.023*step,.038+path,.295-.038*impact)),-.53+.82*path,h,state.jacket)
+ // Lift the picking hand off the strings for the wind-up, then ease
+ // it back. The two-bone solver continues to align elbow and wrist.
+ const wrist=mul(strings,T(.014+.097*tap+.023*step,.038+path,.295-.038*impact))
+ const toss=event?.cast||0
+ if(toss){
+  wrist[12]+=(-1.015-wrist[12])*toss
+  wrist[13]+=(.39-wrist[13])*toss
+  wrist[14]+=(.661-wrist[14])*toss
+ }
+ arm(frames,-1,wrist,-.53+.82*path+.77*toss,h,state.jacket)
  return frames
 }
 const VS=`attribute vec3 p,n,col;
 attribute float gloss;
 uniform mat4 model;
-uniform float aspect, zoom, grin;
+uniform float aspect, zoom, grin, floorShift;
 varying vec3 N,C,P;
 varying float k;
 varying vec2 uv42;
@@ -1215,7 +1334,7 @@ void main(){
   }
   vec4 v=model*vec4(pos,1.);
   float w=1.-v.z*.084;
-  gl_Position=vec4(v.x*zoom/aspect,(v.y-.105)*zoom,-.14*v.z,w);
+  gl_Position=vec4(v.x*zoom/aspect,(v.y-.105)*zoom+floorShift*w,-.14*v.z,w);
   mat3 m=mat3(model);
   P=v.xyz; N=mat3(cross(m[1],m[2]),cross(m[2],m[0]),cross(m[0],m[1]))*n; C=col; k=gloss;
   vec2 xy=p.xy+vec2(.45,.447);
@@ -1225,7 +1344,7 @@ void main(){
 const FS=`precision highp float;
 varying vec3 N,C,P;
 varying float k;
-uniform float hit,gilt,edition,guest,clock47;
+uniform float hit,gilt,edition,guest,cast52,clock47;
 uniform vec4 tint;
 uniform vec3 house47;
 varying vec2 uv42;
@@ -1338,8 +1457,80 @@ void main(){
   rgb=mix(rgb,coated,soft);
  }
 
+ // Face B materials. Personal dyes, gilding and accessories stay independent.
+ if(cast52>-.5 && dyed && tint.a<.5 && gilt<.5 && finish<1.5){
+  float edge=1.-max(0.,dot(n,eye));
+  float shade=.67+.41*key;
+  float lum=dot(C,vec3(.26,.58,.16));
+  float grain=fract(sin(dot(floor(P.xy*290.),vec2(12.9898,78.233)))*43758.5453);
+  if(abs(cast52-1.)<.5 && C.r>.91 && C.b>.76){
+   rgb+=vec3(.088,.055,.062)*(.35+edge)+vec3(.89,.71,.97)*smoothstep(.61,.94,edge)*.28;
+  }else if(abs(cast52-3.)<.5&&C.r>.95){
+   rgb+=.16*smoothstep(.4,.83,edge)+.21*line+.12*spec;
+  }else if(abs(cast52-4.)<.5&&lum>.16){
+   rgb*=.921+.1*grain+.049*sin(P.y*260.)*sin(237.*P.x);
+  }else if(abs(cast52-5.)<.5&&C.b>.31&&C.r<.14){
+   float glint=pow(.5+.5*cos(P.x*91.+P.y*67.+.69*clock47),24.)*pow(.5+.5*sin(P.y*88.-P.x*61.),26.);
+   rgb+=vec3(.19,.08,.38)*(.53+.45*sin(P.y*9.+P.x*2.+clock47))+glint*.86;
+  }
+  if(cast52>9.5){
+   // Accentuate the original coral body while keeping the eyes and courier gear readable.
+   float coral=smoothstep(.035,.23,C.r-C.g)*smoothstep(.17,.50,C.b)*smoothstep(.14,.41,lum);
+   vec3 suit=rgb;
+   if(cast52<10.5){
+    suit=vec3(.12,.81,.85)*shade+vec3(.34,.12,.09)*(edge+.35*line);
+   }else if(cast52<11.5){
+    suit=mix(vec3(.46,.19,.76),vec3(.99,.51,.62),.48+P.y*.3)*shade+.065*fres;
+   }else if(cast52<12.5){
+    suit=vec3(.32,.26,.59)*(band+.15*key)+vec3(.28,.99,.97)*(fres+spec*.85)+.34*strip;
+   }else if(cast52<13.5){
+    float wash=.5+.14*sin(P.y*8.-P.x*5.)+.16*sin(P.x*7.+P.z*3.)+.19*grain;
+    suit=mix(vec3(.41,.89,.94),vec3(1.,.54,.77),wash)*(.85+.25*key);
+    rgb=mix(rgb,vec3(.98,.97,.87),grain*.105);
+   }else if(cast52<14.5){
+    vec3 facets=normalize(floor(n*5.+.5));
+    suit=mix(vec3(.15,.62,.97),vec3(.77,.42,1.),.5+.46*facets.x)*(.87+.36*facets.y)+vec3(.58,.92,1.)*(.58*fres+.68*spec+.25*line);
+   }else if(cast52<15.5){
+    suit=vec3(.12,.085,.22)*shade+vec3(.24,1.,.79)*(.79*fres+.21*hit+.16*line);
+    if(C.r<.27&&P.y>.48)rgb+=vec3(.18,.73,.62);
+   }else if(cast52<16.5){
+    suit=vec3(.94,.61,.39)*(.74+.31*key+.12*grain)+vec3(.97,.81,.61)*.32*fres;
+   }else if(cast52<17.5){
+    suit=mix(vec3(.14,.63,.41),vec3(.77,.93,.48),.56+.39*sin(P.y*2.2+P.x*1.1))*shade;
+   }else{
+    float swirl=.5+.5*sin(5.*P.y+P.x*3.2+sin(3.2*P.x+P.y*5.)+.4*clock47);
+    float spark=pow(.5+.5*cos(P.x*88.+P.y*43.),20.)*pow(.5+.5*sin(P.y*97.-P.x*56.),22.);
+    suit=mix(vec3(.17,.18,.58),vec3(.81,.29,.91),swirl)*shade+vec3(.42,1.,1.)*(fres+.12*line)+spark*(.73+.22*sin(clock47*4.+P.x*7.));
+   }
+   rgb=mix(rgb,suit,coral);
+  }
+ }
  rgb+=house47*(.23*fres+.27*pow(max(0.,dot(n,normalize(vec3(.69,.36,-.64)))),3.)+.065*key+.021*hit);
- gl_FragColor=vec4(rgb,1.);
+ if(guest>7.5&&dyed&&gilt<.5&&tint.a<.5){
+  float plane=dot(n,light);
+  float shade=guest>8.5&&guest<9.5?(plane<.08?.69:1.):(plane<-.24?.46:plane<.24?.75:plane<.83?1.:1.12);
+  rgb=clamp(C*shade+vec3(.023,.015,.069)*(1.-shade)+.043*hit,0.,1.);
+  rgb=mix(rgb,vec3(.09,.036,.19),1.-step(.154,dot(n,eye)));
+  rgb=floor(rgb*31.+.5)/31.;
+ }
+ // Retain the pixel portraits' ink and eye highlights under the gold finish.
+ if(guest>7.5 && dyed && gilt>.5){
+  float lum=dot(C,vec3(.27,.62,.11));
+  float value=clamp(lum*.74+.18+.18*dot(n,light),0.,1.);
+  vec3 metal=mix(vec3(.45,.14,.02),vec3(1.,.65,.06),smoothstep(.21,.71,value));
+  metal=mix(metal,vec3(1.,.96,.61),smoothstep(.66,.93,value));
+  if(lum<.18)metal=vec3(.12,.054,.115);
+  else if(lum<.31)metal*=.58;
+  else if(lum>.91)metal=mix(metal,vec3(1.,.99,.8),.67);
+  if(lum>.4 && abs(r.y-.51)<.067)metal=mix(metal,vec3(1.,.96,.7),.45);
+  rgb=metal;
+ }
+ // The handheld palette applies to the instrument and equipped items too.
+ if(guest>9.5&&gilt<.5&&tint.a<.5){
+  float v=dot(rgb,vec3(.24,.64,.12));
+  rgb=v<.21?vec3(.062,.148,.17):v<.43?vec3(.159,.323,.257):v<.64?vec3(.365,.579,.29):v<.81?vec3(.666,.841,.36):vec3(.909,1.,.684);
+ }
+ gl_FragColor=vec4(rgb,guest>7.5?.51+.167*P.z:1.);
 }`
 let gl,program,view,live,delta=0,active=false,last=0,raf=0,tick=-1e4,missing=false,move=null
 let fret=0,tapping=false,upstroke=1,attributes,uniforms,recent=null,blank
@@ -1391,15 +1582,15 @@ function link47(){
  blank=lacquer(0)
  attributes=['p','n','col','gloss'].map(name=>gl.getAttribLocation(program,name))
  attributes.forEach(loc=>gl.enableVertexAttribArray(loc))
- uniforms=Object.fromEntries(['model','aspect','zoom','grin','hit','gilt','tint','edition','guest','clock47','house47'].map(name=>[name,gl.getUniformLocation(program,name)]))
+ uniforms=Object.fromEntries(['model','aspect','zoom','grin','floorShift','hit','gilt','tint','edition','guest','cast52','clock47','house47'].map(name=>[name,gl.getUniformLocation(program,name)]))
 }
 // The main stage owns a depth buffer. The showroom and stage share rig
 // calculations, but keep separate GPU resources for their two GL contexts.
 let pose47=null,shared47=null,slot47=null
 function saveGL47(){return {gl,program,view,attributes,uniforms,recent,blank,meshes}}
 function useGL47(s){({gl,program,view,attributes,uniforms,recent,blank,meshes}=s)}
-function onStage47(device,box,color){
- if(!pose47||!live?.isConnected||!live.closest('#concert47'))return false
+function onStage47(device,box,color,live52){
+ if(!pose47||!live?.isConnected||!live.closest('#concert47,.sample47'))return false
  const save=saveGL47()
  try{
   slot47=box
@@ -1415,7 +1606,8 @@ function onStage47(device,box,color){
   for(const a of attributes)gl.enableVertexAttribArray(a)
   gl.uniform3fv(uniforms.house47,color)
   const {id,time,angle,motion,impact,gilt}=pose47
-  paint(id,time,angle,motion,impact,.402,gilt)
+  const active=live52?{...motion,slide:live52.slide||0,solo:Math.max(motion.solo||0,live52.power||0),pose:live52.power>.6?3:motion.pose}:motion
+  paint(id,time,angle+(live52?.angle||0),active,impact,motion.ground&&Encore.table[id]?.cart==null?.38:.402,gilt)
   shared47.recent=recent
   return true
  }finally{
@@ -1426,24 +1618,124 @@ function onStage47(device,box,color){
 }
 function resetGL47(){shared47=null}
 
+// Render the pose at native sprite resolution. Alpha stores camera depth until
+// the ink pass, so the moving wrists and guitar get an internal contour.
+const pxCache=new WeakMap()
+function spriteTarget(input){
+ const variant=Encore.table[input]
+ if(variant?.cart==null)return null
+ let o=pxCache.get(gl)
+ if(!o||!gl.isProgram(o.prog)){
+  const prog=gl.createProgram()
+  for(const [type,src] of [[gl.VERTEX_SHADER,'attribute vec2 pt;varying vec2 uv;void main(){uv=pt*.5+.5;gl_Position=vec4(pt,0.,1.);}'],
+   [gl.FRAGMENT_SHADER,`precision highp float;
+    varying vec2 uv; uniform sampler2D art; uniform vec2 stepPx;
+    void main(){
+     vec4 c=texture2D(art,uv);
+     vec2 x=vec2(stepPx.x,0.),y=vec2(0.,stepPx.y);
+     vec4 a=texture2D(art,uv+x),b=texture2D(art,uv-x),d=texture2D(art,uv+y),e=texture2D(art,uv-y);
+     float nearZ=max(max(a.a,b.a),max(d.a,e.a));
+     vec3 ink=vec3(.085,.048,.185);
+     if(c.a<.05){if(nearZ<.05)discard;gl_FragColor=vec4(ink,1.);return;}
+     vec3 col=c.rgb;
+     if(nearZ>c.a+.069)col=mix(col,ink,.62);
+     else if(min(a.a,e.a)<.05)col=mix(col,ink,.38);
+     gl_FragColor=vec4(col,1.);
+    }`]]){
+   const shader=gl.createShader(type);gl.shaderSource(shader,src);gl.compileShader(shader)
+   if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(shader))
+   gl.attachShader(prog,shader);gl.deleteShader(shader)
+  }
+  gl.linkProgram(prog)
+  if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(prog))
+  o={prog,fb:gl.createFramebuffer(),z:gl.createRenderbuffer(),tex:gl.createTexture(),quad:gl.createBuffer(),pt:gl.getAttribLocation(prog,'pt'),step:gl.getUniformLocation(prog,'stepPx')}
+  gl.bindBuffer(gl.ARRAY_BUFFER,o.quad)
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW)
+  gl.bindTexture(gl.TEXTURE_2D,o.tex)
+  for(const e of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,e,gl.NEAREST)
+  for(const e of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,e,gl.CLAMP_TO_EDGE)
+  pxCache.set(gl,o)
+ }
+ const h=variant.look===1?94:variant.look===2?127:156,w=Math.round(h*view.width/view.height)
+ gl.bindFramebuffer(gl.FRAMEBUFFER,o.fb)
+ if(o.w!==w||o.h!==h){
+  gl.bindTexture(gl.TEXTURE_2D,o.tex)
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null)
+  gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,o.tex,0)
+  gl.bindRenderbuffer(gl.RENDERBUFFER,o.z)
+  gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,w,h)
+  gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,o.z)
+  if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Cartouche framebuffer')
+  o.w=w;o.h=h
+ }
+ gl.disable(gl.BLEND);gl.clearColor(0,0,0,0)
+ gl.viewport(0,0,w,h);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
+ return o
+}
+function finishSprite(o){
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null)
+ if(slot47){gl.viewport(...slot47);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA)}
+ else{gl.viewport(0,0,view.width,view.height);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)}
+ gl.disable(gl.DEPTH_TEST);gl.useProgram(o.prog)
+ gl.bindTexture(gl.TEXTURE_2D,o.tex);gl.bindBuffer(gl.ARRAY_BUFFER,o.quad)
+ gl.enableVertexAttribArray(o.pt);gl.vertexAttribPointer(o.pt,2,gl.FLOAT,false,0,0)
+ gl.uniform2f(o.step,1/o.w,1/o.h);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)
+ gl.disableVertexAttribArray(o.pt);gl.useProgram(program)
+ for(const attr of attributes)gl.enableVertexAttribArray(attr)
+ gl.enable(gl.DEPTH_TEST)
+}
+
+// A low shoe and a platform boot do not share a pivot. Keep the support
+// vertices of the actual shoes in local bone space, then project their
+// lowest point with the same model and perspective used by the vertex shader.
+function solePoints(geom){
+ const groups=[]
+ for(let i=0;i<geom.joints.length;i++){
+  const joint=geom.joints[i]
+  if(!/^foot/.test(joint))continue
+  const a=geom.data,v=new Set(),xyz=[]
+  for(let n=(geom.end[i-1]||0)*10;n<geom.end[i]*10;n+=10){
+   const key=(Math.round(a[n]*128)*1024+Math.round(a[n+1]*128))*1024+Math.round(a[n+2]*128)
+   if(v.has(key))continue
+   v.add(key);xyz.push(a[n],a[n+1],a[n+2])
+  }
+  groups.push([joint,new Float32Array(xyz)])
+ }
+ return groups
+}
+function supportShift(groups,frames,scale){
+ let floor=Infinity
+ for(const [key,xyz] of groups){
+  const m=frames[key]
+  if(!m)continue
+  for(let k=0;k<xyz.length;k+=3){
+   const x=xyz[k],y=xyz[k+1],z=xyz[k+2]
+   const py=m[1]*x+m[5]*y+m[9]*z+m[13]
+   const pz=m[2]*x+m[6]*y+m[10]*z+m[14]
+   floor=Math.min(floor,(py-.105)/(1-.084*pz))
+  }
+ }
+ return isFinite(floor)?-.72-floor*scale:0
+}
 function paint(id,t,angle,state,impact,zoom=.437,gilt=false){
  const input=id,variant=Encore.table[input]
  id=Encore.model(input)
  const key=input+'|'+meshKey(id,state)
- state.edition=variant?.style||0;state.guest=variant?.head??-1
+ state.cart=variant?.cart;state.cast52=variant?.cast;state.edition=variant?.style||0;state.guest=variant?.head??-1
  gl.uniform1f(uniforms.edition,state.edition)
+ gl.uniform1f(uniforms.cast52,state.cast52??-1)
  gl.uniform1f(uniforms.clock47,t)
- gl.uniform1f(uniforms.guest,state.guest)
+ gl.uniform1f(uniforms.guest,state.cart!=null?8+(variant.look===1?1:variant.look===2?2:0):state.guest)
  let entry=meshes.get(key)
  if(!entry){
   const geom=sculpt(input,state.body,state),buf=gl.createBuffer()
   gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,geom.data,gl.STATIC_DRAW)
-  const axe=equippedAxe(id,state)
+  const axe=(!state.axe&&!state.body&&variant?.axe)||equippedAxe(id,state)
   const tex=axe>0&&window.Axes?.face&&typeof document!=='undefined'?lacquer(axe):null
   let top=0
   for(let i=1;i<geom.data.length;i+=10)top=Math.max(top,geom.data[i])
   const frameScale=state.guest>=0?Math.min(1.083,(state.guest>=3?2.389:2.292)/top):Math.min(id===43?.963:1,2.04/(top*fit42[id][1]))
-  entry={buf,tex,frameScale,end:geom.end,joints:geom.joints,bytes:geom.data.byteLength+(tex?349524:0)};meshes.set(key,entry)
+  entry={buf,tex,frameScale,soles:solePoints(geom),end:geom.end,joints:geom.joints,bytes:geom.data.byteLength+(tex?349524:0)};meshes.set(key,entry)
   let size=0
   for(const e of meshes.values())size+=e.bytes
   while(meshes.size>1&&(meshes.size>16||size>24*1024*1024)){
@@ -1459,8 +1751,10 @@ function paint(id,t,angle,state,impact,zoom=.437,gilt=false){
   gl.bindBuffer(gl.ARRAY_BUFFER,entry.buf)
  }
  recent=entry
+ const sprite=spriteTarget(input)
+ gl.bindBuffer(gl.ARRAY_BUFFER,entry.buf)
  gl.bindTexture(gl.TEXTURE_2D,entry.tex||blank)
- if(slot47){
+ if(sprite){ /* already cleared */ }else if(slot47){
   gl.viewport(...slot47);gl.clear(gl.DEPTH_BUFFER_BIT)
  }else{
   gl.viewport(0,0,view.width,view.height)
@@ -1468,15 +1762,17 @@ function paint(id,t,angle,state,impact,zoom=.437,gilt=false){
  }
  attributes.forEach((v,i)=>gl.vertexAttribPointer(v,i===3?1:3,gl.FLOAT,false,40,12*i))
  gl.uniform1f(uniforms.aspect,view.width/view.height);gl.uniform1f(uniforms.zoom,zoom*entry.frameScale)
- if(id===42||state.guest>=0)gl.uniform1f(uniforms.grin,.862+.121*sin(state.q*.5)**2+.152*impact+.058*(state.sustain||0))
+ if(id===42||state.guest>=0)gl.uniform1f(uniforms.grin,(.862+.121*sin(state.q*.5)**2+.152*impact+.058*(state.sustain||0))*(1-.69*(state.event52?.miss||0)))
  gl.uniform1f(uniforms.hit,impact);gl.uniform1f(uniforms.gilt,+gilt)
  gl.uniform4fv(uniforms.tint,tints[state.tint]||tints[0])
  const frames=rig(id,t,angle,impact,state)
+ gl.uniform1f(uniforms.floorShift,state.ground? supportShift(entry.soles,frames,zoom*entry.frameScale):0)
  let start=0
  for(let i=0;i<entry.end.length;i++){
   gl.uniformMatrix4fv(uniforms.model,false,frames[entry.joints[i]])
   gl.drawArrays(gl.TRIANGLES,start,entry.end[i]-start);start=entry.end[i]
  }
+ if(sprite)finishSprite(sprite)
 }
 // All 3-D thumbnails are drawn from the actual costume mesh. The large canvas
 // is moved, not duplicated, when the user changes views.
@@ -1518,7 +1814,7 @@ function attach(){
  }
  const id=+live.dataset.model41
  delta=0;last=0;active=true;tick=-1e4;fret=0;tapping=false;upstroke=1
- const concert=!!live.closest('#battle'),desk=!!live.closest('.preview41,.inspect41')
+ const concert=!!live.closest('#battle,.sample47'),desk=!!live.closest('.preview41,.inspect41')
  view.className='sculpt41'
  live.appendChild(view)
  const width=concert?496:desk?840:720
@@ -1528,7 +1824,7 @@ function attach(){
   live.onpointermove=e=>{if(move!=null){spin((e.clientX-move)*.016);move=e.clientX}}
   live.onpointerup=live.onpointercancel=()=>{move=null}
  }
- const motion={lane:0,sweep:0,sustain:0,tap:0,solo:0}
+ const motion={lane:0,sweep:0,sustain:0,tap:0,solo:0,ground:!!live.closest('.cvDoll')||concert}
  const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
  const tempo=({42:121,43:82,46:124,47:85,48:142})[id]||[96,127,84,142,135,128,117,110,91,106,120,114][Encore.model(id)]||114
  let yaw=0,less=0
@@ -1551,6 +1847,7 @@ function attach(){
   const age=Math.max(0,ms-tick)
   const impact=playing?Math.exp(-age/111):.16+.48*Math.pow(.5+.5*cos(q),4)
   motion.q=q;motion.still=quiet
+  motion.event52=playing?Cast52.moment(session,time,quiet):null
   motion.pose=Number(live.dataset.pose)||0
   motion.body=Math.min(4,Math.max(0,live.dataset.body|0))
   motion.axe=Math.min(window.Axes?.list?.length||0,Math.max(0,live.dataset.axe|0))
@@ -1576,7 +1873,7 @@ function attach(){
   const gilt=live.dataset.gilt==='1'
   if(concert&&window.Stage?.stageGL?.()){
    pose47={id,time,angle,motion,impact,gilt}
-  }else paint(id,time,angle,motion,impact,concert?.405+.013*lens:.436,gilt)
+  }else paint(id,time,angle,motion,impact,motion.ground?(Encore.table[id]?.cart==null?.38:.402):concert?.405+.013*lens:.436,gilt)
  }
  step(performance.now())
 }

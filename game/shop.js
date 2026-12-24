@@ -56,16 +56,19 @@ const actors=models.concat(drawn,[
  ['Bitume','La basse du récif, deux pinces et seize pixels de rage.','#ff7959',925]
 ]).map(([name,info,color,cost],i)=>({name,info,color,cost,i,key:'c'+i,three:i<12||i===42||i===43,ink:i>=36&&i<42,art:i>=42?[0,0,2,5][i-42]:i<12?+[0,6,11].includes(i):2+Math.floor((i-12)/6)}))
 Encore.extend(actors)
+Cart.extend(actors,Encore.table)
+Cast52.extend(actors,Encore.table)
 const sets=Worlds.sets.map(([name,kind,color,info,cost],i)=>({name,kind,color,info,cost,i,key:'s'+i,scene:true}))
 const all=actors.concat(sets,Stock.all),byKey=Object.fromEntries(all.map(v=>[v.key,v]))
-for(const v of all)v.season=v.scene?v.i>=10:v.part?v.n>(v.part==='axe'?48:36):v.i>=42&&v.i<=45
+for(const v of all)v.season=v.scene?v.i>=10:v.part?(v.part==='axe'?v.n>48&&v.n<=54:v.n>36&&v.n<=38):v.i>=42&&v.i<=45
 const storeOnly=v=>!v.season
 const storage='riffline.boutique.v1',slot=()=>Career.data.active
 const initial=()=>({picks:1500,owned:[],skins:{},wall:-1,fav:[],earned:0,paid:0,champions:[],metal:{},patterns:{},loadout:{},loadout42:{},looks:{}})
 let data={...initial(),...read(storage,{})}
-const owns=v=>!!v&&(!v.season&&!v.cost||data.owned.includes(v.key))
+const owns=v=>!!v&&(v.pogoWins?Cast52.unlocked(v):!v.season&&!v.cost||data.owned.includes(v.key))
 const access=(key,n)=>n===0||owns(Stock.find(key,n))
 function rarity(v){
+ if(v.pogoWins)return v.pogoWins>=8?4:v.pogoWins>=5?3:v.pogoWins>=3?2:1
  if(!v.cost)return 0
  const cuts=!v.part?[500,750,950]:v.part==='axe'?[360,490,610]:[170,230,320]
  return 1+cuts.filter(min=>v.cost>=min).length
@@ -103,7 +106,7 @@ function earn(g,won){
  if(!done||ratio<.25)return
  const quality=grade(g,true),span=Math.max(0,g.to-g.from)
  const pay=Math.round((45+1.35*quality+Math.min(50,g.best*.6)+(quality>=95?35:0)+(g.fight?.ko?65:0))*clamp(span/145,.2,1)*(won?1:0.6))
- const act=skin(),newGold=act&&act.three&&!unlocked(act)&&quality>=80&&won&&span>=60
+ const act=g.cart?.artist>=0?byKey["c"+g.cart.artist]:skin(),newGold=act&&act.three&&!unlocked(act)&&quality>=80&&won&&span>=60
  if(pay>0&&transact(r=>{r.earned+=pay;r.picks+=pay;if(newGold)r.champions.push(act.key)})){
   if(newGold){g.gold41=act.name;Alerts.send('Finition or débloquée',[act.name])}
   g.coins41=pay
@@ -168,7 +171,7 @@ const display=(look,inPlay=false)=>skin()?'<div class="wear41" style="--paint41:
 function mounted(){
  Foundry.stop()
  Stock.paint(ui)
- if(page==='market'||page==='locker'||page.startsWith('season')){
+ if(page==='market'||page==='marketShow'||page==='locker'||page.startsWith('season')){
   for(const el of ui.querySelectorAll('[data-duo]'))Duo.draw(el,+el.dataset.duo,{},{time:0,beat:.1,hit:0,swing:0,fret:2})
   for(const e of ui.querySelectorAll('[data-favorite]'))e.onclick=ev=>{ev.stopPropagation();star(e.dataset.favorite)}
   for(const e of ui.querySelectorAll('img[data-mesh41]'))e.src=Foundry.thumbnail(+e.dataset.mesh41,e.hasAttribute('data-outfit')?closet.saved(+e.dataset.outfit):null)
@@ -185,31 +188,43 @@ function wallpaper(){
 let tab=0,category=0,stock=0,order=0,at=0,start=0,current=null,previous=()=>home(9)
 const labels41=['Skins','Décors','Collection','Guitares','Tenues','★ Favoris']
 const sequence=[0,3,4,1,2,5]
-const categoryList=(id=tab)=>id===0?['Tous les styles',...families]:id===3?['Toutes les séries',...new Set(Stock.instruments.filter(storeOnly).map(v=>v.kind))]:id===4?['Tous les styles',...Stock.themes]:id===2||id===5?['Tous les articles','Skins','Guitares','Chapeaux','Vestes','Chaussures','Décors']:['Tous les décors']
-const count=i=>[actors.filter(storeOnly).length,sets.filter(storeOnly).length,all.filter(owns).length,Stock.instruments.filter(storeOnly).length,Stock.outfits.filter(storeOnly).length,data.fav.length][i]
+const categoryList=(id=tab)=>id===0?['Tous les styles',...families,'Cartouche 16','Face B']:id===3?['Toutes les séries',...new Set(Stock.instruments.filter(storeOnly).map(v=>v.kind))]:id===4?['Tous les styles',...Stock.themes]:id===2||id===5?['Tous les articles','Skins','Guitares','Chapeaux','Vestes','Chaussures','Décors']:['Tous les décors']
+const uniqueCount=items=>new Set(items.map(Encore.family)).size
+const counts=()=>[uniqueCount(actors.filter(storeOnly)),sets.filter(storeOnly).length,uniqueCount(all.filter(owns)),Stock.instruments.filter(storeOnly).length,Stock.outfits.filter(storeOnly).length,uniqueCount(data.fav.map(k=>byKey[k]).filter(Boolean))]
 const filter=['Tous','À acheter','Possédés','Favoris']
-const featured=[46,47,48,94,95,96,97,118,119,120,49,50,51,52,53,121,124,127,130]
+const featured=[217,218,219,220,221,222,223,224,225,226,...Cart.ids,46,47,48,94,95,96,97,118,119,120,49,50,51,52,53,121,124,127,130]
 const plan=[...featured,...Array.from({length:actors.length-46},(_,i)=>i+46).filter(i=>!featured.includes(i)),36,37,38,39,40,41,13,0,30,18,27,5,35,14,1,20,24,31,17,6,22,10,2,26,34,12,15,7,25,23,9,16,28,32,19,11,29,21,3,33,4,8]
 const pageSize=8
 const types42=['Tout','Chapeaux','Vestes','Chaussures']
 const orders42=['Sélection','Prix ↑','Prix ↓','A → Z']
 let sub=0,restoreFilters=null,albumSlot=0
+const identity=v=>byKey[Encore.family(v)]||v
+const styleName=v=>v.cart?Cart.looks[Encore.table[v.i].look]:v===identity(v)?'Original':v.name.split(' · ').at(-1)
+let shown=Encore.group([]),inspected=[],lastStyle=null
 function listing(id,subtype,style,owned,sort){
  let row=id===0?plan.map(i=>actors[i]):id===1?sets.slice():id===2?all.filter(owns):id===3?Stock.instruments.slice():id===4?Stock.outfits.slice():data.fav.map(k=>byKey[k]).filter(Boolean)
+ // A pass original joins its purchasable alternatives only once claimed.
+ if(id===0){
+  const featuredRoots=new Set(row.map(Encore.family))
+  row.push(...actors.filter(v=>v.season&&owns(v)&&featuredRoots.has(v.key)))
+ }
  if([1,3,4].includes(id))row=row.filter(storeOnly)
  if(id===4&&subtype)row=row.filter(v=>v.part===['','hat','jacket','shoes'][subtype])
  if(style){
-  if(id===0)row=row.filter(v=>v.art===style-1||style===1&&v.three)
+  if(id===0)row=row.filter(v=>style===families.length+2?v.cast52:style===families.length+1?v.cart:v.art===style-1||style===1&&v.three)
   if(id===3||id===4)row=row.filter(v=>v.kind===categoryList(id)[style])
   if(id===2||id===5)row=row.filter(v=>style===1?!v.part&&!v.scene:style===6?v.scene:v.part===['','','axe','hat','jacket','shoes'][style])
  }
- if(owned===1&&id!==2)row=row.filter(v=>!owns(v))
+ if(owned===1&&id!==2)row=row.filter(v=>!owns(v)&&!v.pogoWins)
  if(owned===2)row=row.filter(owns)
  if(owned===3)row=row.filter(v=>data.fav.includes(v.key))
- if(sort)row.sort((a,b)=>sort===1?a.cost-b.cost:sort===2?b.cost-a.cost:a.name.localeCompare(b.name,'fr'))
- return row
+ if(sort===1||sort===2)row.sort((a,b)=>sort===1?a.cost-b.cost:b.cost-a.cost)
+ const priced=sort===1||sort===2
+ const grouped=Encore.group(row,priced?[]:[skin()?.key,lastStyle],priced||id===5)
+ if(sort===3)grouped.row.sort((a,b)=>identity(a).name.localeCompare(identity(b).name,'fr'))
+ return grouped
 }
-function choices(){return listing(tab,sub,category,stock,order)}
+function choices(){return shown.row}
 function section(n){sub=n;at=start=0;draw()}
 function filters(){
  let type=sub,c=category,o=order,k=stock
@@ -221,7 +236,7 @@ function filters(){
   const have=tab===2?[0,3]:tab===5?[0,1,2]:[0,1,2,3]
   const owned=choice('Disponibilité',filter[k],d=>{k=have[wrap(have.indexOf(k)+d,have.length)];dialog(focus)})
   const sort=choice('Trier par',orders42[o],d=>{o=wrap(o+d,orders42.length);dialog(focus)})
-  const n=listing(tab,type,c,k,o).length
+  const n=listing(tab,type,c,k,o).row.length
   const show=btn('Afficher · '+n+' article'+(n>1?'s':''),()=>{category=c;sub=type;stock=k;order=o;at=start=0;draw()},'cta')
   const reset=btn('Effacer les filtres',()=>{c=type=k=o=0;dialog(0)})
   shell('<div class="cash41 filterBox42 stack">'+title('Boutique  /  '+labels41[tab],'Filtres')+kind+cat+owned+sort+show+reset+'</div>',j,'<span class="hint">'+dot(2)+dot(3)+' Modifier</span>')
@@ -256,14 +271,19 @@ function looks(n=albumSlot,confirm=false,ix=0){
   (stored?btn('Équiper ce look',wear,'cta'):'')+btn(stored?'Remplacer par ma tenue':'Garder ma tenue ici',stored?()=>looks(n,true):put,stored?'btn':'cta')+btn(tab===5?'Retour aux favoris':'Retour à la boutique',draw)
  shell('<div class="inspect41 look42" style="--series:'+(who?.color||'#5bedd7')+';--rare:#ffdb77"><section><div class="vitrine41"><div class="badge41">'+label+'</div><div class="preview41">'+art+'</div></div></section><div class="buySide41 stack">'+title(safe(Career.musician().name)+'  /  '+(confirm?'Nouvelle tenue':stored?'Look mémorisé':'Tenue portée'),confirm?'Remplacer ?':'Mes looks')+'<div class="outfit42">'+rows+'</div>'+controls+'</div></div>',ix,'<span class="hint">'+dot(2)+dot(3)+' Emplacement</span>')
 }
-const tag=v=>v.edition?(v.art>1?'3D · '+families[v.art]:'Série 3D'):v.part?(v.part==='axe'?v.kind:Stock.parts[v.part]+' · '+v.kind):v.scene?v.kind:families[v.art]
+const tag=v=>v.cast52?'Face B · 3D':v.cart?'3D · '+Cart.looks[Encore.table[v.i].look]:v.edition?(v.art>1?'3D · '+families[v.art]:'Série 3D'):v.part?(v.part==='axe'?v.kind:Stock.parts[v.part]+' · '+v.kind):v.scene?v.kind:families[v.art]
 const picked=v=>v.part?design()[v.part]===v.n:v.scene?(cfg.house===16+v.i||data.wall===v.i):v===skin()
-const state=v=>picked(v)?(v.scene?(cfg.house===16+v.i&&data.wall===v.i?'Les deux':cfg.house===16+v.i?'En scène':'Fond actif'):'Équipé'):owns(v)?'Acquis':balanceFor(v)
+const state=v=>picked(v)?(v.scene?(cfg.house===16+v.i&&data.wall===v.i?'Les deux':cfg.house===16+v.i?'En scène':'Fond actif'):'Équipé'):owns(v)?'Acquis':v.pogoWins?Cast52.label(v):balanceFor(v)
 const balanceFor=v=>token+' '+num(v.cost)
 const price=v=>'<span class="cost41">'+state(v)+'</span>'
+const styleCount=list=>list.length+' styles'
+const ownership=list=>list.filter(owns).length+' / '+list.length+' acquis'
 function card(v){
- const fav=data.fav.includes(v.key)
- return btn('<div class="sheet41">'+sprite(v)+'</div><small>'+tag(v)+'</small><span class="star41 '+(fav?'faved42':'')+'" data-favorite="'+v.key+'" title="'+(fav?'Retirer des favoris':'Ajouter aux favoris')+' · F">'+(fav?'★':'☆')+'</span><div class="ticket41"><b>'+v.name+'</b>'+price(v)+'</div>',()=>inspect(v),'slot41'+(v.part?' prop42':'')+(v.ink?' ink42':'')+(v.scene?' set41':'')+(picked(v)?' equipped41':''),'style="--series:'+v.color+';--rare:'+inks[rarity(v)]+'"')
+ const fav=data.fav.includes(v.key),styles=shown.styles(v)
+ const badge=styles.length>1?styleCount(styles):tag(v)
+ const name=styles.length>1?identity(v).name:v.name
+ const ticket=styles.length>1&&styles.some(owns)&&!picked(v)&&order!==1&&order!==2?'<span class="cost41">'+ownership(styles)+'</span>':price(v)
+ return btn('<div class="sheet41">'+sprite(v)+'</div><small>'+badge+'</small><span class="star41 '+(fav?'faved42':'')+'" data-favorite="'+v.key+'" title="'+(fav?'Retirer des favoris':'Ajouter aux favoris')+' · F">'+(fav?'★':'☆')+'</span><div class="ticket41"><b>'+name+'</b>'+ticket+'</div>',()=>inspect(v),'slot41'+(v.part?' prop42':'')+(v.ink?' ink42':'')+(v.scene?' set41':'')+(picked(v)?' equipped41':''),'style="--series:'+v.color+';--rare:'+inks[rarity(v)]+'"')
 }
 function hint(i){
  if(page!=='market')return
@@ -271,11 +291,11 @@ function hint(i){
  if(!v)return
  if(at===i&&current===v&&$('focus41').firstElementChild)return
  at=i;current=v
- const view=$('focus41')
+ const view=$('focus41'),styles=shown.styles(v)
  view.classList.toggle('ink42',!!v.ink)
  view.style.setProperty('--series',v.color)
  view.style.setProperty('--rare',inks[rarity(v)])
- view.innerHTML=showpiece(v)+'<div class="handle41"><span>'+price(v)+'</span><button onclick="Shop.inspect()" class="cta">'+(v.scene?'Voir le décor':v.three?'Essayer en 3D':'Essayer')+icon('next')+'</button></div>'
+ view.innerHTML=showpiece(v)+'<div class="handle41"><span>'+price(v)+'</span><button onclick="Shop.inspect()" class="cta">'+(styles.length>1?'Voir les '+styleCount(styles):v.scene?'Voir le décor':v.three?'Essayer en 3D':'Essayer')+icon('next')+'</button></div>'
  if(!mounting){Stock.paint(view);Worlds.refresh();Foundry.attach();Players.attach()}
 }
 function tryOn(v){
@@ -284,7 +304,7 @@ function tryOn(v){
 }
 function showpiece(v,wear=false){
  const gem=rarity(v)
- return '<div class="vitrine41 '+(v.scene?'set41':'')+'"><div class="badge41"><i></i>'+tiers[gem]+' <span> / </span> '+tag(v)+'</div><div class="preview41">'+(wear?tryOn(v):sprite(v,true))+'</div></div><div class="naming41"><h2>'+v.name+'</h2><p>'+v.info+'</p></div>'
+ return '<div class="vitrine41 '+(v.scene?'set41':'')+'"><div class="badge41"><i></i>'+tiers[gem]+' <span> / </span> '+tag(v)+'</div><div class="preview41">'+(wear?tryOn(v):sprite(v,true))+'</div></div><div class="naming41"><h2 class="'+(v.name.length>19?'long50':'')+'">'+v.name+'</h2><p>'+v.info+'</p></div>'
 }
 function filterBtn(label,n){
  return '<button class="filter41" onclick="Shop.change('+n+')">'+label+icon('next')+'</button>'
@@ -292,12 +312,13 @@ function filterBtn(label,n){
 let mounting=false
 function draw(){
  mode='market';clear('market',previous)
- const row=choices()
+ shown=listing(tab,sub,category,stock,order)
+ const row=choices(),count=counts()
  if(start>=row.length)start=Math.max(0,Math.floor((row.length-1)/pageSize)*pageSize)
  const segment=row.slice(start,start+pageSize)
  at=clamp(at,0,Math.max(0,segment.length-1));current=segment[at]
  const pages=Math.max(1,Math.ceil(row.length/pageSize))
- let chips=sequence.map(i=>'<button class="'+(i===tab?'here41':'')+'" onclick="Shop.tab('+i+')">'+labels41[i]+' <span>'+count(i)+'</span></button>').join('')
+ let chips=sequence.map(i=>'<button class="'+(i===tab?'here41':'')+'" onclick="Shop.tab('+i+')">'+labels41[i]+' <span>'+count[i]+'</span></button>').join('')
  chips+='<button onclick="Shop.wardrobe()">La loge</button>'
  const title41='<div class="top41"><h2>Boutique</h2><div class="tabs41">'+chips+'</div><button class="money41" onclick="Shop.info()">'+balance()+'<span>?</span></button></div>'
  const pieces=types42.map((v,i)=>'<button class="'+(sub===i?'here42':'')+'" onclick="Shop.section('+i+')">'+v+(i?' <b>36</b>':'')+'</button>').join('')
@@ -312,7 +333,10 @@ function draw(){
  if(!current)$('focus41').innerHTML='<div class="empty41">'+title('Collection','Ta sélection')+'<p>Choisis une autre catégorie dans la barre du haut.</p></div>'
 }
 function open(back=()=>home(9)){
- previous=back;switchTab(0)
+ previous=back;lastStyle=null;switchTab(0)
+}
+function cartridge(back){
+ previous=back;lastStyle=null;tab=0;category=families.length+1;sub=stock=order=start=at=0;draw()
 }
 function manga(){tab=0;category=families.length;sub=stock=order=start=at=0;draw()}
 function change(n){
@@ -341,6 +365,7 @@ function fav(){
  }
 }
 function buy(v){
+ if(v.pogoWins)return toast('Réussis des concerts avec Pogo ou une de ses variantes.')
  if(v.season)return toast('Disponible dans le passe de saison')
  if(owns(v))return inspect(v)
  if(data.picks<v.cost)return toast('Il manque '+num(v.cost-data.picks)+' médiators. Termine un concert pour en gagner.')
@@ -360,23 +385,54 @@ function equip(v,action){
   if(action===0||action===2){
    if(!transact(r=>{r.wall=action===2&&wall?-1:n}))return
   }
-  if(action===0||action===1){cfg.house=action===1&&here?-1:n+16;saveCfg()}
+  if(action===0||action===1){cfg.house=action===1&&here?-1:n+16;window.Face52?.useHall();saveCfg()}
  }
  inspect(v);toast(v.scene?'Décor mis à jour':action?'Look de la loge rétabli':'Skin équipé · '+Career.musician().name)
+}
+// Both the shop and the locker preview one exact costume at a time.
+// These buttons stay outside the vertical action list used by the strum bar.
+function picker(list,v){
+ const tiles=list.map(item=>{
+  const title=styleName(item)+' · '+(owns(item)?'Acquis':item.pogoWins?Cast52.label(item):num(item.cost)+' médiators')
+  const status=picked(item)?'Équipé':owns(item)?'✓':item.pogoWins?'✦ '+item.pogoWins:''
+  return '<button data-variant="'+item.key+'" aria-pressed="'+(v===item)+'" title="'+safe(title)+'" aria-label="'+safe(title)+'" style="--hue:'+item.color+'">'+sprite(item)+
+   (status?'<i>'+status+'</i>':'')+(data.fav.includes(item.key)?'<em>★</em>':'')+'</button>'
+ }).join('')
+ return '<div class="variants50"><div class="styleLine50"><b>'+styleName(v)+'</b><small>'+ownership(list)+'</small></div>'+
+  '<div class="strip50'+(list.length>9?' multi52':'')+'">'+tiles+'</div></div>'
+}
+function bindPicker(list,select){
+ for(const b of ui.querySelectorAll('[data-variant]')){
+  const item=list.find(x=>x.key===b.dataset.variant)
+  if(item)b.onclick=()=>select(item)
+ }
+}
+const styleHints=()=>'<span class="hint">'+dot(2)+dot(3)+' <span class="key">← →</span> Style</span><span class="hint">'+dot(4)+' Favori</span>'
+function cycleStyle(d){
+ const v=inspected[wrap(inspected.indexOf(current)+d,inspected.length)]
+ inspect(v)
 }
 function inspect(v=current,buying=false,focusRow=0,wear=true){
  if(!v)return
  if(v.season&&!owns(v))return toast('Disponible dans le passe de saison')
+ if(v.pogoWins)buying=false
+ if(page==='market'||!inspected.includes(v)){
+  const group=shown.styles(v)
+  inspected=group.includes(v)?group:[v]
+ }
+ if(inspected.length>1)lastStyle=v.key
  current=v
  clear(buying?'marketBuy':'marketShow',buying?()=>inspect(v):draw)
  const own=owns(v),ready=own||data.picks>=v.cost
+ const styles=!buying&&inspected.length>1?inspected:null
  const show3=v.part?wear&&skin()?.three:!v.scene&&v.three
  let buttons=''
  const about=v.part?'Aperçu · '+safe(Career.musician().name)+' / '+(skin()?.name||'La loge')+'. '+(own?'Cette pièce est disponible pour tous tes artistes.':'Un achat la débloque pour tous tes artistes.'):v.scene?'Un seul achat débloque la scène en concert et le fond d’accueil. Choisis-les ensemble ou séparément.':'Pour '+safe(Career.musician().name)+' · Ce skin comprend son instrument. Tu gardes tes talents, ta pédale et la progression de ta guitare.'
  if(buying){
   buttons=btn('Confirmer · '+balanceFor(v),()=>buy(v),'cta')+btn('Annuler',()=>inspect(v))
  }else{
-  if(!own)buttons=btn(ready?'Acheter · '+balanceFor(v):'Gagner '+num(v.cost-data.picks)+' médiators',()=>ready?inspect(v,true):info(),'cta')
+  if(!own&&v.pogoWins)buttons=btn(Cast52.label(v),()=>toast('Réussis des concerts avec Pogo ou une de ses variantes.'),'cta')
+  else if(!own)buttons=btn(ready?'Acheter · '+balanceFor(v):'Gagner '+num(v.cost-data.picks)+' médiators',()=>ready?inspect(v,true):info(),'cta')
   else if(v.part)buttons=btn(picked(v)?'Retirer':'Équiper',()=>equip(v,+picked(v)),'cta')
   else if(v.scene){
    buttons=btn('Scène et fond d’accueil',()=>equip(v,0),'cta')+btn(cfg.house===16+v.i?'Scène automatique':'Utiliser en concert',()=>equip(v,1))+btn(data.wall===v.i?'Fond d’origine':'Utiliser à l’accueil',()=>equip(v,2))
@@ -392,8 +448,9 @@ function inspect(v=current,buying=false,focusRow=0,wear=true){
  }
  const turns=show3?'<div class="rotate41"><button onclick="Foundry.spin(-.6)">'+icon('prev')+'</button><small>Glisser pour tourner · 360°</small><button onclick="Foundry.spin(.6)">'+icon('next')+'</button></div>':''
  const wallet='<div class="money41">'+balance()+'</div>'
- const text=buying?'Il te restera <strong>'+num(data.picks-v.cost)+' médiators</strong>. L’achat est définitif et ne concerne que cette partie locale.':about
- shell('<div class="inspect41 '+(v.ink?'ink42 ':'')+(v.part&&wear?'fitting42':'')+'" style="--series:'+v.color+';--rare:'+inks[rarity(v)]+'"><section>'+showpiece(v,v.part&&wear)+turns+'</section><div class="buySide41 stack"><div class="spread"><small>Riffline  /  '+(buying?'Confirmation':'Boutique')+'</small>'+wallet+'</div><h2>'+(buying?'Acheter ?':v.name)+'</h2><p>'+text+'</p>'+buttons+'</div></div>',focusRow,buying?'':(show3?'<span class="hint">'+dot(2)+dot(3)+' Tourner en 3D</span>':'')+'<span class="hint">'+dot(4)+' Favori</span>')
+ const text=buying?'<strong>'+v.name+'</strong> · Il te restera <strong>'+num(data.picks-v.cost)+' médiators</strong>. L’achat est définitif et ne concerne que cette partie locale.':about
+ shell('<div class="inspect41 '+(styles?'hasStyles50 ':'')+(v.ink?'ink42 ':'')+(v.part&&wear?'fitting42':'')+'" style="--series:'+v.color+';--rare:'+inks[rarity(v)]+'"><section>'+showpiece(v,v.part&&wear)+turns+'</section><div class="buySide41 stack"><div class="spread"><small>Riffline  /  '+(buying?'Confirmation':'Boutique')+'</small>'+wallet+'</div><h2>'+(buying?'Acheter ?':styles?identity(v).name:v.name)+'</h2>'+(styles?picker(styles,v):'<p>'+text+'</p>')+buttons+'</div></div>',focusRow,buying?'':styles?styleHints():(show3?'<span class="hint">'+dot(2)+dot(3)+' Tourner en 3D</span>':'')+'<span class="hint">'+dot(4)+' Favori</span>')
+ if(styles)bindPicker(styles,item=>inspect(item))
 }
 let helpBack=draw
 function info(reopening=false){
@@ -414,6 +471,7 @@ function input(i){
  if(page==='marketStyle'&&i===4){Rack.tab();return true}
  if(page==='marketShow'){
   if(i===4){fav();return true}
+  if(inspected.length>1&&(i===2||i===3)){cycleStyle(i===2?-1:1);return true}
   if((i===2||i===3)&&(current.part?!!ui.querySelector('[data-model41]'):current.three&&!current.scene)){Foundry.spin(i===2?-.52:.52);return true}
  }
  return false
@@ -430,6 +488,7 @@ function key(k){
   if(k==='ARROWLEFT'||k==='ARROWRIGHT'){move(k==='ARROWLEFT'?-1:1);return true}
   if(k==='PAGEUP'||k==='PAGEDOWN'){shift(k==='PAGEUP'?-1:1);return true}
  }
+ if(page==='marketShow'&&inspected.length>1&&['ARROWLEFT','ARROWRIGHT'].includes(k)){cycleStyle(k==='ARROWLEFT'?-1:1);return true}
  if(page==='marketShow'&&ui.querySelector('[data-model41]')&&['ARROWLEFT','ARROWRIGHT'].includes(k)){Foundry.spin(k==='ARROWLEFT'?-.49:.49);return true}
  return false
 }
@@ -471,7 +530,7 @@ function wearLook(s,saveAs){
  })
 }
 const closet={
- snapshot,wearLook,tag,sprite,owns,unlocked,gilded,
+ snapshot,wearLook,tag,sprite,owns,unlocked,gilded,identity,styleName,styleCount,picker,bindPicker,styleHints,
  get:key=>byKey[key],items:()=>all.filter(owns),
  favorite:k=>data.fav.includes(k),
  toggle:k=>owns(byKey[k])&&transact(r=>{r.fav=r.fav.includes(k)?r.fav.filter(id=>id!==k):[k,...r.fav]}),
@@ -481,7 +540,7 @@ const closet={
  scene:(v,concert,wall)=>{
   if(!v?.scene||!owns(v))return false
   if(wall&&!transact(r=>{r.wall=wall>0?v.i:-1}))return false
-  if(concert){cfg.house=concert>0?16+v.i:-1;saveCfg()}
+  if(concert){cfg.house=concert>0?16+v.i:-1;window.Face52?.useHall();saveCfg()}
   return true
  },
  shopping(back,category){
@@ -496,5 +555,13 @@ const closet={
   return v?sprite(v,true,s.gear).replace(/data-gilt="[01]"/,'data-gilt="'+(+!!s.gilt)+'"'):Avatar.draw({...Career.data.look,rack41:s.gear})
  }
 }
-return {season,closet,wardrobe,open,manga,hint,input,key,style,access,filters,section,looks,shortcuts:shorts,skinFor,design,change,tab:switchTab,jump,shift,inspect,info,mounted,display,skin,wallpaper,earn,payout,restore,available:i=>owns(sets[i]),wallet:()=>data.picks,balance}
+function bonus52(group,stamp,amount){
+ if(!['daily','week','chaos','world'].includes(group)||!Number.isSafeInteger(amount)||amount<=0)return false
+ return transact(r=>{
+  r.bounties52??={}
+  if((r.bounties52[group]??-1)>=stamp)return false
+  r.bounties52[group]=stamp;r.picks+=amount;r.earned+=amount
+ })
+}
+return {bonus52,season,closet,wardrobe,open,cartridge,manga,hint,input,key,style,access,filters,section,looks,shortcuts:shorts,skinFor,design,change,tab:switchTab,jump,shift,inspect,info,mounted,display,skin,wallpaper,earn,payout,restore,available:i=>owns(sets[i]),wallet:()=>data.picks,balance}
 })()

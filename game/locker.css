@@ -109,3 +109,23 @@ body.market:has(.locker) .page{animation:none;padding-inline:3.65vw}
 .effectPedal i{aspect-ratio:1;width:40%;border-radius:50%;background:linear-gradient(55deg,#7f8799,#fff,#62657a);border:.16em solid #111822}
 .cellImage .static421{position:absolute;inset:0}
 .cellImage .static421 .detail41{display:none}
+/* The fitting room and the custom backstage room share the active outfit. */
+.lockerTop .roomLink52{color:#9effef;border-color:#89fbe883;background:linear-gradient(110deg,#16525080,#22325188)}
+.lockFilters .pogoLink52{color:#ffc9e3;border-color:#f49abc73;background:#612e5438}
+.locker:not(.pieces) .lockerTop{gap:1.25vw}
+.locker:not(.pieces) .lockerTop h2,.lockerTools button,.lockFilters button{white-space:nowrap}
+.locker:not(.pieces) .lockerTop>button{min-width:0}
+.locker:not(.pieces) .lockerTools button{padding-inline:.78em}
+.lockerStage:has(.mastery52){grid-template-rows:minmax(0,1fr) 6.1vh 8.5vh;gap:.8vh}
+.mastery52{display:flex;justify-content:space-between;gap:1vw;align-items:center;min-height:6.1vh;padding:.45vh .94vw;border:1px solid #91d7ef3d;border-radius:.44vw;background:linear-gradient(110deg,#19283b,#151827)}
+.mastery52>div{display:grid;min-width:0;gap:.34vh}
+.mastery52>div:last-child{text-align:right;flex-shrink:0}
+.mastery52 small,.mastery52 b{font:780 min(.98vw,1.56vh)/1.14 var(--mono);letter-spacing:.045em;text-transform:uppercase;color:#a8ffe4;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.mastery52 b{color:#f8f8ff}
+.mastery52 span{font-size:min(1vw,1.72vh);color:#d1d5e3;line-height:1.12}
+.mastery52 strong{line-height:1}
+.mastery52 i{font-style:normal;font-size:min(1.35vw,2.2vh);letter-spacing:.22em;color:#4a586f}
+.mastery52 .lit{color:#ffd65e;text-shadow:0 0 .6em #ffa33262}
+.inspect41 .mastery52{margin:.7vh 0}
+.market .lockPanel:has(button:nth-of-type(9)){gap:.65vh}
+.market .lockPanel:has(button:nth-of-type(9)) .btn{font-size:min(1.27vw,2vh);min-height:4.85vh;padding:.49em}
