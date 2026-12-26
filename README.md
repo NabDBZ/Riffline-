@@ -53,7 +53,7 @@ Les spectateurs des premiers rangs sont modélisés dans Blender et rendus hors 
 
 ## Édition web, Android et iOS
 
-La branche `riffline-web` fait tourner le même jeu dans un navigateur, sans installation. Elle n’est pas encore hébergée. Pour l’essayer, lance `node scripts/serve.cjs` puis ouvre `http://localhost:5210`. N’importe quel hébergeur de fichiers statiques en HTTPS peut servir le dossier `game`.
+Le même jeu tourne aussi dans un navigateur, sans installation. Elle n’est pas encore hébergée. Pour l’essayer, lance `node scripts/serve.cjs` puis ouvre `http://localhost:5210`. N’importe quel hébergeur de fichiers statiques en HTTPS peut servir le dossier `game`.
 
 - **Téléphone et tablette** : ouvre l’adresse puis ajoute-la à l’écran d’accueil depuis le menu du navigateur. Le jeu se joue à l’horizontale, un doigt par couleur, sans médiator. **Réglages → Boutons tactiles** choisit entre de larges boutons et les zones sur le manche.
 - **iPhone et iPad** : le dossier [`ios`](ios/README.md) contient l’application, qui embarque le jeu complet. Elle se construit sur un Mac et s’envoie à TestFlight.
