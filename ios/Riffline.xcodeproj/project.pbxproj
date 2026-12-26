@@ -1,0 +1,243 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		520000000000000000000011 /* App.swift */ = {isa = PBXBuildFile; fileRef = 520000000000000000000010 /* App.swift */; };
+		520000000000000000000013 /* GameController.swift */ = {isa = PBXBuildFile; fileRef = 520000000000000000000012 /* GameController.swift */; };
+		520000000000000000000015 /* BundleFiles.swift */ = {isa = PBXBuildFile; fileRef = 520000000000000000000014 /* BundleFiles.swift */; };
+		520000000000000000000019 /* Smoke.swift */ = {isa = PBXBuildFile; fileRef = 520000000000000000000018 /* Smoke.swift */; };
+		52000000000000000000001B /* Assets.xcassets */ = {isa = PBXBuildFile; fileRef = 52000000000000000000001A /* Assets.xcassets */; };
+		52000000000000000000001D /* PrivacyInfo.xcprivacy */ = {isa = PBXBuildFile; fileRef = 52000000000000000000001C /* PrivacyInfo.xcprivacy */; };
+		52000000000000000000001F /* game */ = {isa = PBXBuildFile; fileRef = 52000000000000000000001E /* game */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		520000000000000000000003 /* Riffline.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Riffline.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		52000000000000000000000F /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		520000000000000000000010 /* App.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App.swift; sourceTree = "<group>"; };
+		520000000000000000000012 /* GameController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameController.swift; sourceTree = "<group>"; };
+		520000000000000000000014 /* BundleFiles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BundleFiles.swift; sourceTree = "<group>"; };
+		520000000000000000000018 /* Smoke.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Smoke.swift; sourceTree = "<group>"; };
+		52000000000000000000001A /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		52000000000000000000001C /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		52000000000000000000001E /* game */ = {isa = PBXFileReference; lastKnownFileType = folder; name = game; path = ../game; sourceTree = SOURCE_ROOT; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		520000000000000000000008 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		520000000000000000000004 = {
+			isa = PBXGroup;
+			children = (
+				520000000000000000000020 /* Riffline */,
+				52000000000000000000001E /* game */,
+				520000000000000000000005 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		520000000000000000000020 /* Riffline */ = {
+			isa = PBXGroup;
+			children = (
+				520000000000000000000010 /* App.swift */,
+				520000000000000000000012 /* GameController.swift */,
+				520000000000000000000014 /* BundleFiles.swift */,
+				520000000000000000000018 /* Smoke.swift */,
+				52000000000000000000001A /* Assets.xcassets */,
+				52000000000000000000001C /* PrivacyInfo.xcprivacy */,
+				52000000000000000000000F /* Info.plist */,
+			);
+			path = Riffline;
+			sourceTree = "<group>";
+		};
+		520000000000000000000005 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				520000000000000000000003 /* Riffline.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		520000000000000000000002 /* Riffline */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 52000000000000000000000A;
+			buildPhases = (
+				520000000000000000000006 /* Sources */,
+				520000000000000000000008 /* Frameworks */,
+				520000000000000000000007 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Riffline;
+			productName = Riffline;
+			productReference = 520000000000000000000003 /* Riffline.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		520000000000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastUpgradeCheck = 2600;
+			};
+			buildConfigurationList = 520000000000000000000009;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = fr;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				fr,
+				en,
+				Base,
+			);
+			mainGroup = 520000000000000000000004;
+			productRefGroup = 520000000000000000000005 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				520000000000000000000002 /* Riffline */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		520000000000000000000007 = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				52000000000000000000001B /* Assets.xcassets */,
+				52000000000000000000001D /* PrivacyInfo.xcprivacy */,
+				52000000000000000000001F /* game */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		520000000000000000000006 = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				520000000000000000000011 /* App.swift */,
+				520000000000000000000013 /* GameController.swift */,
+				520000000000000000000015 /* BundleFiles.swift */,
+				520000000000000000000019 /* Smoke.swift */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		52000000000000000000000B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.4;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		52000000000000000000000C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.4;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_VERSION = 5.0;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		52000000000000000000000D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Riffline/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 5.2.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.riffline.mobile;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		52000000000000000000000E /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Riffline/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 5.2.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.riffline.mobile;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		520000000000000000000009 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				52000000000000000000000B /* Debug */,
+				52000000000000000000000C /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		52000000000000000000000A = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				52000000000000000000000D /* Debug */,
+				52000000000000000000000E /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 520000000000000000000001 /* Project object */;
+}

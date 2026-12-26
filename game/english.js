@@ -1310,7 +1310,7 @@ window.RiffEN={
  "Pogo rejoint ta Loge": "Pogo joins your Locker",
  "Pogo rejoint ta Loge · Palier 01": "Pogo joins your Locker · Palier 01",
  "Pogo à récupérer dans le passe": "Claim Pogo in the pass",
- "Points": "Items",
+ "Points": "Points",
  "Points de tournée": "Tour points",
  "Points et dégâts ×3. Une erreur coûte le double en combat et coupe le pouvoir.": "Points and damage ×3. An error costs twice in battle and cuts power.",
  "Pont": "Bridge",

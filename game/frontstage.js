@@ -4,7 +4,7 @@ window.Frontstage=(()=>{
 'use strict'
 const tabs=['season','pass','shelf','loge','market']
 const rail=['arcade','retro','arena','tour','coop','overdrive','live','practice','control','tutorial','battle','ghost','frontman','groove','memory','chaos','radio','life']
-const quick=['room52','records52','effects52','guide52']
+const quick=['room52','records52','effects52','guide52',...(window.Platform?.web?['add52']:[])]
 const modeSlot=id=>Face52.modes.findIndex((m,i)=>Face52.keyOf(i)===id)
 const skins52={
  coop:['comic',0,1,'#fb6a2f','#7b1a61'],live:['anime',0,0,'#ffae27','#b3212b'],
@@ -85,8 +85,8 @@ function feature(s){
  button('map',mapIcon,'fsBook','title="Vue de la saison" aria-label="Vue de la saison"')+'</div></section>'
 }
 function cards(){
- const extras=quick.map((id,j)=>button(id,icon(['star','time','disc','bolt'][j])+[
-  Face52.t('Loge 3D','Backstage'),Face52.t('Palmarès','Records'),Face52.t('Effets','Effects'),Face52.t('Gestes','Techniques')
+ const extras=quick.map((id,j)=>button(id,icon(['star','time','disc','bolt','play'][j])+[
+  Face52.t('Loge 3D','Backstage'),Face52.t('Palmarès','Records'),Face52.t('Effets','Effects'),Face52.t('Gestes','Techniques'),Face52.t('Ajouter un morceau','Add a song')
  ][j],'fsQuick52')).join('')
  const arrows='<button aria-label="Précédent" onclick="Frontstage.turn(-1)">'+icon('prev')+'</button><b id="fsPage52"></b><button aria-label="Suivant" onclick="Frontstage.turn(1)">'+icon('next')+'</button>'
  const legend='<div class="fsLegend"><i></i>Modes de jeu<span class="fsPage52">'+arrows+'</span><span class="fsActions52">'+extras+'</span></div>'
@@ -123,6 +123,7 @@ function visit(id){
  case 'room52':Backstage52.open(()=>home('room52'));return
  case 'records52':Legends52.open(()=>home('records52'));return
  case 'effects52':Face52.booth(()=>home('effects52'));return
+ case 'add52':AddSong.open(()=>home('add52'));return
  case 'guide52':Feel52.guide(()=>home('guide52'));return
  case 'tour':Face52.career();return
  case 'season':reset();return

@@ -130,7 +130,7 @@ function update(g,t){
    line.lastElementChild.textContent=k<0?Math.floor(level)+' %':(left*8).toFixed(1)+' s'
    el.querySelector('.fill40 i').style.transform='scaleX('+level*.01+')'
    const usb=unit.includes('USB actif')
-   textAt('ultHint40',k>=0?'ULTIME':(d.meter>=100?'PRÊT · ':'')+(usb&&!cfg.binding.includes(binding(0))?label(0)+' / U':'U')+(d.alt>=0?' · '+(usb?label(1)+'/':'')+'I':''))
+   textAt('ultHint40',k>=0?'ULTIME':(d.meter>=100?'PRÊT · ':'')+(usb&&!cfg.binding.includes(binding(0))?label(0)+' / '+Keys.short(7):Touch.active()?Face52.t('TOUCHE ICI','TAP HERE'):Keys.short(7))+(d.alt>=0?' · '+(usb?label(1)+'/':'')+Keys.short(8):''))
   }
  }
  const bend=g.sustain?Math.max(depth,cfg.bend40?barValue:0):0
@@ -187,8 +187,8 @@ function panel(at=0){
  const tune=choice('Ultime',p[0],d=>{let id=wrap(primary()+d,5);if(id===secondary())cfg.second40=primary();cfg.power40=id;saveCfg();panel(0)})+
  choice('Deuxième',choiceText(secondary()),rotate('second40',3,primary,1))+
  choice('Accords',cfg.chords40===false?'Désactivés':'Inter. et difficile',()=>{cfg.chords40=cfg.chords40===false;saveCfg();panel(2)})+
- choice('Vibrato',cfg.bend40?'Barre et V':'Clavier · V',()=>{if(cfg.bend40){cfg.bend40=null;saveCfg();panel(3)}else calibrate()})+
- btn('Calibrer la barre',calibrate)+[0,1].map(i=>btn('Associer '+(i?'II':'I')+' · '+label(i)+' / '+(i?'I':'U'),()=>{
+ choice('Vibrato',cfg.bend40?'Barre et '+Keys.short(9):'Clavier · '+Keys.short(9),()=>{if(cfg.bend40){cfg.bend40=null;saveCfg();panel(3)}else calibrate()})+
+ btn('Calibrer la barre',calibrate)+[0,1].map(i=>btn('Associer '+(i?'II':'I')+' · '+label(i)+' / '+safe(Keys.short(i?8:7)),()=>{
   learnKey=i+1;$('mapDrive').textContent='Appuie sur un bouton libre de la Kramer. Échap pour annuler.'
  })).join('')+btn(icon('sound')+' Tester les touches',()=>test(()=>panel(7)),'btn modifyDrive')+btn('Terminé',leaving,'cta')
  shell('<div class="powerPanel" style="--hot:'+p[2]+'"><article><div class="driveEmblem">'+icon(p[1])+'</div>'+title('Ultime 0'+(primary()+1)+' / 05',p[0])+'<p>'+p[3]+'</p><p id="mapDrive">Charge avec tes parfaites. Active huit secondes avec '+label(0)+' ou U. Le deuxième pouvoir demande l’objet Double personnalité.</p><div class="fill40"><i id="bar40" style="transform:scaleX('+barValue+')"></i></div></article><div class="stack">'+title('Overdrive   /   Commandes','Pouvoirs')+tune+'</div></div>',at,'<span class="hint">'+dot(2)+dot(3)+' Changer</span>')
@@ -200,8 +200,8 @@ let testReturn=null,counts=[],seen=0,overlap=0,totalPicks=0,ages=[]
 function test(leave=()=>home(8)){
  testReturn=leave
  counts=Array(7).fill(0);seen=0;overlap=0;totalPicks=0;ages=[]
- clear('testKramer',leave)
- const pads=labels.map((name,i)=>'<div class="wirePad" style="--wire:'+(colors[i]||'#96eaff')+'" id="wire'+i+'"><span>'+(i<5?'ASDFG'[i]:i===5?'↑':'↓')+'</span><b>'+name+'</b><small>—</small></div>').join('')
+ clear('testKramer',leave);Keys.reset()
+ const pads=labels.map((name,i)=>'<div class="wirePad" style="--wire:'+(colors[i]||'#96eaff')+'" id="wire'+i+'"><span>'+safe(Keys.short(i))+'</span><b>'+name+'</b><small>—</small></div>').join('')
  shell('<div class="wire40">'+title('Kramer   /   Test sans musique','Vérifie ta guitare')+'<p>Presse les cinq couleurs, puis gratte dans les deux sens. Essaie ensuite deux couleurs ensemble.</p><div class="wireRack">'+pads+'</div><div class="wireStats"><div><small>Touches reçues</small><h3 id="wireOK">0 / 7</h3></div><div><small>Accord le plus large</small><h3 id="wireChord">—</h3></div><div><small>Coups de médiator</small><h3 id="wirePicks">0</h3></div></div><p id="wireTime">Les touches du clavier sont ignorées pendant le test. Start ou Échap pour terminer.</p>'+btn('Terminé',leave,'cta')+'</div>',0,'<span class="hint"><span class="key">Start</span> Terminer</span>')
  const foot=ui.querySelector('footer .line')
  if(foot)foot.innerHTML='<span class="hint">Test USB · Toutes les couleurs sont libres</span>'
@@ -215,7 +215,7 @@ function testStroke(mask,down,ms){
   if(down&b){if(!counts[i])seen++;counts[i]++;if(i>=5)totalPicks++;p.lastElementChild.textContent='× '+counts[i];p.classList.add('tested')}
   p.classList.toggle('wired',!!(mask&b))
  }
- if(down){ages.push(ms);if(ages.length>40)ages.shift()}
+ if(down&&ms!==null){ages.push(ms);if(ages.length>40)ages.shift()}
  overlap=Math.max(overlap,chord)
  textAt('wireOK',seen+' / 7'+(seen===7?' ✓':''))
  textAt('wireChord',overlap>=2?overlap+' couleurs':'—')
