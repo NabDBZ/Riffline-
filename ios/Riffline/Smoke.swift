@@ -24,7 +24,7 @@ enum Smoke {
     const until=async(what,test,ms=20000)=>{const end=Date.now()+ms;while(!test()){if(Date.now()>end)throw Error('too slow: '+what);await wait(60)}}
     const out={},step=async(name,run)=>{try{out[name]=await run()}catch(e){out[name]=false;errors.push(name+': '+e.message)}}
     await until('home',()=>page==='home')
-    await step('app',()=>Platform.app&&Platform.web&&!Platform.native&&location.protocol==='riffline:')
+    await step('app',()=>Platform.app&&Platform.web&&!Platform.native&&!Platform.video&&location.protocol==='riffline:')
     await step('play',async()=>{
      mode='arcade';cfg.diff=0;cfg.role=0
      await launch(Music.catalog[0]);await until('song',()=>page==='game'&&Music.time()>.5)

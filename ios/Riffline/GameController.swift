@@ -6,7 +6,6 @@ import WebKit
 /// `rifflineHost` message handler exists (game/platform.js).
 final class GameController: UIViewController, WKScriptMessageHandler, WKNavigationDelegate, WKUIDelegate {
     private var page: GameView!
-    private var video: VideoPlayer?
     private var loaded = false
     private var waiting: String?
 
@@ -49,7 +48,8 @@ final class GameController: UIViewController, WKScriptMessageHandler, WKNavigati
 
     // MARK: Links
 
-    /// riffline://open/#notes=… or #tube=…, the links the game itself makes.
+    /// riffline://open/#notes=…, the links the game itself makes. For #tube=…, made
+    /// by the web edition, the page answers that YouTube is not available here.
     func receive(_ url: URL) {
         guard let code = url.fragment, code.count < 60_100,
               code.range(of: "^(tube|notes)=[A-Za-z0-9_-]+$", options: .regularExpression) != nil
@@ -70,8 +70,6 @@ final class GameController: UIViewController, WKScriptMessageHandler, WKNavigati
         switch body["op"] as? String {
         case "share":
             if let text = body["value"] as? String { share(text) }
-        case "tube":
-            if let what = body["what"] as? String { tube(what, body["value"]) }
         default:
             break
         }
@@ -85,34 +83,6 @@ final class GameController: UIViewController, WKScriptMessageHandler, WKNavigati
         sheet.popoverPresentationController?.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.midY, width: 1, height: 1)
         sheet.popoverPresentationController?.permittedArrowDirections = []
         present(sheet, animated: true)
-    }
-
-    private func tube(_ what: String, _ value: Any?) {
-        let number = (value as? NSNumber)?.doubleValue ?? 0
-        switch what {
-        case "open":
-            closeVideo()
-            guard let id = value as? String else { return }
-            video = VideoPlayer(id: id) { [weak self] message in
-                self?.page.callAsyncJavaScript("window.hostTube?.(message)", arguments: ["message": message], in: nil, in: .page, completionHandler: nil)
-            }
-            if let video { view.addSubview(video.view) }
-        case "place":
-            guard let box = value as? [NSNumber], box.count == 4 else { return }
-            let side = box.map { CGFloat($0.doubleValue) }
-            video?.view.frame = CGRect(x: side[0], y: side[1], width: side[2], height: side[3])
-        case "play": video?.play()
-        case "pause": video?.pause()
-        case "seek": video?.seek(to: number)
-        case "volume": video?.volume(number)
-        case "close": closeVideo()
-        default: break
-        }
-    }
-
-    private func closeVideo() {
-        video?.close()
-        video = nil
     }
 
     // MARK: Navigation
@@ -146,7 +116,6 @@ final class GameController: UIViewController, WKScriptMessageHandler, WKNavigati
     // iOS may end the page's process in the background to free memory.
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
         loaded = false
-        closeVideo()
         page.load(URLRequest(url: BundleFiles.home))
     }
 }

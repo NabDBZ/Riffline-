@@ -63,7 +63,7 @@ Le même jeu tourne aussi dans un navigateur, sans installation. Elle n’est pa
 - **Ta version** : tape le morceau une fois. Le jeu cale tes notes sur les attaques, corrige le retard d’un casque sans fil et peut reprendre tes mesures jusqu’à la fin.
 - **Envoyer mes notes** : le lien contient le titre, les notes et quelques repères, jamais le son. Ton ami choisit sa propre copie du même enregistrement et le jeu recale les notes dessus. Une reprise ou un remix est refusé.
 - **Instruments séparés** : si tu as les pistes (guitare, basse, batterie…), le jeu écrit chaque partie d’après son instrument et la retire du mix quand tu la rates. Sans mix complet, il l’assemble lui-même. Le jeu ne sépare pas les instruments d’un morceau fini.
-- **YouTube** : colle un lien, tape les notes pendant la vidéo, puis joue ta partition ou partage-la. La vidéo passe par le lecteur officiel, reste visible et ne rapporte ni médiators ni expérience. Certaines vidéos interdisent la lecture sur d’autres sites.
+- **YouTube** (navigateur seulement, pas dans l’app iPhone) : colle un lien, tape les notes pendant la vidéo, puis joue ta partition ou partage-la. La vidéo passe par le lecteur officiel, reste visible et ne rapporte ni médiators ni expérience. Certaines vidéos interdisent la lecture sur d’autres sites.
 - **Spotify** : ses [règles pour développeurs](https://developer.spotify.com/policy) interdisent la création de jeux. Riffline ne l’utilise donc pas.
 
 ## Installation

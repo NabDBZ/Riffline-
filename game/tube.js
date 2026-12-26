@@ -64,22 +64,6 @@ function loadApi(){
   document.head.append(s)
  })
 }
-// The iPhone app shows YouTube's player in a second web view placed over the
-// empty box, because the game's own page has no web address to identify itself.
-function hostPlayer(id,on){
- const send=(what,value)=>window.webkit.messageHandlers.rifflineHost.postMessage({op:'tube',what,value})
- let at=0,stamp=0,moving=false,length=0,name=''
- const place=()=>{const r=box?.getBoundingClientRect();if(r)send('place',[r.left,r.top,r.width,r.height])}
- window.hostTube=m=>{
-  if(m.id!==id)return
-  if(m.kind==='time'){at=m.at;stamp=m.now;moving=m.moving;length=m.length||length;name=m.title||name}
-  else if(m.kind==='ready')on.onReady()
-  else if(m.kind==='state')on.onStateChange({data:m.code})
-  else if(m.kind==='error')on.onError({data:m.code})
- }
- send('open',id);place();addEventListener('resize',place)
- return {playVideo:()=>send('play'),pauseVideo:()=>send('pause'),seekTo:v=>{at=v;stamp=Date.now();send('seek',v)},setVolume:v=>send('volume',v),getCurrentTime:()=>moving?at+(Date.now()-stamp)/1000:at,getDuration:()=>length,getVideoData:()=>({title:name}),destroy(){removeEventListener('resize',place);window.hostTube=null;send('close')}}
-}
 function layout(kind){document.documentElement.dataset.tube=kind;if(!kind)delete document.documentElement.dataset.tube}
 async function mount(id){
  if(player&&video===id)return ready
@@ -87,7 +71,7 @@ async function mount(id){
  box=document.createElement('aside');box.id='tube52';box.innerHTML='<div></div>'
  document.body.append(box);layout('on')
  return ready=(async()=>{
-  const YT=Platform.app?null:await loadApi()
+  const YT=await loadApi()
   if(video!==id||!box)throw Error(t('Lecture annulée','Playback cancelled'))
   await new Promise((ok,no)=>{
    const timer=setTimeout(()=>no(Error(t('YouTube ne répond pas.','YouTube is not responding.'))),20000)
@@ -96,7 +80,7 @@ async function mount(id){
     onStateChange:e=>state(e.data),
     onError:e=>{clearTimeout(timer);trouble=t(...(errors[e.data===150?101:e.data]||['La vidéo ne peut pas être lue.','The video cannot be played.']));no(Error(trouble));failed()}
    }
-   player=YT?new YT.Player(box.firstElementChild,{videoId:id,width:'100%',height:'100%',playerVars:{playsinline:1,rel:0,origin:location.origin},events}):hostPlayer(id,events)
+   player=new YT.Player(box.firstElementChild,{videoId:id,width:'100%',height:'100%',playerVars:{playsinline:1,rel:0,origin:location.origin},events})
   })
  })()
 }

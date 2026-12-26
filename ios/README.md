@@ -1,14 +1,13 @@
 # Riffline for iPhone and iPad
 
 A small Swift app around the same `game` folder the web edition uses. The whole game is inside the app, so it plays
-without a connection. Only YouTube needs one. There is no account, no tracking and no server.
+without a connection. YouTube songs are only in the web edition. There is no account, no tracking and no server.
 
 | File | What it does |
 | --- | --- |
 | `Riffline/App.swift` | Starts the app, keeps sound on with the silent switch, opens shared links |
-| `Riffline/GameController.swift` | Shows the game full screen and answers its messages (share, YouTube) |
+| `Riffline/GameController.swift` | Shows the game full screen and answers its messages (share) |
 | `Riffline/BundleFiles.swift` | Gives the page its files at `riffline://game/` |
-| `Riffline/VideoPlayer.swift` | YouTube's own player, in its own web view, identified the way YouTube asks |
 | `Riffline/Smoke.swift` | A self-check for the simulator, left out of store builds |
 
 `node --test scripts/ios.test.cjs` checks the project from any computer. Building needs a Mac with Xcode 26 or later.

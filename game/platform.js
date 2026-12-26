@@ -46,5 +46,6 @@ if(web){
   }catch{}
  })
 }
-return {native,web,app,video:web,touch,asset,link,fullscreen,installed}
+// YouTube plays in the web edition only: the iPhone app has no YouTube player.
+return {native,web,app,video:web&&!app,touch,asset,link,fullscreen,installed}
 })()

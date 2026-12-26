@@ -40,19 +40,18 @@ test('The app can serve every kind of file the game contains',()=>{
  walk(path.join(root,'game'));assert.deepEqual([...missing],[])
 })
 test('The page and the app agree on their messages',()=>{
- const host=swift['GameController.swift'],tube=read('game/tube.js')
- for(const op of read('game/tube.js').match(/op:'\w+'/g).concat(read('game/take.js').match(/op:'\w+'/g)))assert.ok(host.includes('case "'+op.slice(4,-1)+'"'),op)
- const sent=[...tube.matchAll(/send\('(\w+)'/g)].map(m=>m[1]);assert.ok(sent.length>=7)
- for(const what of sent)assert.ok(host.includes('case "'+what+'"'),what)
- const kinds=new Set([...swift['VideoPlayer.swift'].matchAll(/kind:'(\w+)'|"kind": "(\w+)"/g)].map(m=>m[1]||m[2]))
- for(const k of kinds)assert.ok(tube.includes("m.kind==='"+k+"'"),k)
+ const host=swift['GameController.swift']
+ for(const op of read('game/take.js').match(/op:'\w+'/g))assert.ok(host.includes('case "'+op.slice(4,-1)+'"'),op)
  assert.ok(read('game/platform.js').includes('rifflineHost')&&host.includes('name: "rifflineHost"'))
+})
+test('The iPhone app has no YouTube player',()=>{
+ assert.match(read('game/platform.js'),/video:web&&!app,/)
+ for(const [name,code] of Object.entries(swift))assert.doesNotMatch(code,/youtube\.com|iframe_api|YT\.Player/i,name)
+ assert.doesNotMatch(read('game/tube.js'),/messageHandlers/)
 })
 test('The scripts written inside the app are valid, and the self-check stays out of store builds',()=>{
  const smoke=swift['Smoke.swift'],js=/#"""\n([\s\S]*?)\n\s*"""#/.exec(smoke)[1]
  new (Object.getPrototypeOf(async()=>{}).constructor)(js)
  assert.match(smoke,/^\/\/.*\n#if DEBUG\n[\s\S]*#endif\n$/)
  assert.match(swift['GameController.swift'],/#if DEBUG\n\s+if ProcessInfo[^\n]+Smoke\.run\(in: page\) }\n\s+#endif/)
- const page=/<script>\n([\s\S]*?)<\/script>/.exec(swift['VideoPlayer.swift'])[1]
- new Function(page.replaceAll('\\(id)','abcdefghijk').replaceAll('\\(origin)','https://example.org'))
 })

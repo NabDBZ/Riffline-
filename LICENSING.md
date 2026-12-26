@@ -21,6 +21,6 @@ files and gives nobody else the right to copy, host or sell the original game.
   timing marks, never audio. Your friend needs their own copy.
 - **Separate instruments** come from files you supply. The game does not extract
   them from finished songs.
-- **YouTube songs** play in YouTube's official player, visible and unmodified.
+- **YouTube songs** (web edition only) play in YouTube's official player, visible and unmodified.
   Shared links contain note timings, colours and the video title, never audio.
 - **Spotify** is not supported: its developer policy does not allow games.

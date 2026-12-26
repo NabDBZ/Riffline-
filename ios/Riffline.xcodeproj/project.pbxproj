@@ -10,7 +10,6 @@
 		520000000000000000000011 /* App.swift */ = {isa = PBXBuildFile; fileRef = 520000000000000000000010 /* App.swift */; };
 		520000000000000000000013 /* GameController.swift */ = {isa = PBXBuildFile; fileRef = 520000000000000000000012 /* GameController.swift */; };
 		520000000000000000000015 /* BundleFiles.swift */ = {isa = PBXBuildFile; fileRef = 520000000000000000000014 /* BundleFiles.swift */; };
-		520000000000000000000017 /* VideoPlayer.swift */ = {isa = PBXBuildFile; fileRef = 520000000000000000000016 /* VideoPlayer.swift */; };
 		520000000000000000000019 /* Smoke.swift */ = {isa = PBXBuildFile; fileRef = 520000000000000000000018 /* Smoke.swift */; };
 		52000000000000000000001B /* Assets.xcassets */ = {isa = PBXBuildFile; fileRef = 52000000000000000000001A /* Assets.xcassets */; };
 		52000000000000000000001D /* PrivacyInfo.xcprivacy */ = {isa = PBXBuildFile; fileRef = 52000000000000000000001C /* PrivacyInfo.xcprivacy */; };
@@ -23,7 +22,6 @@
 		520000000000000000000010 /* App.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App.swift; sourceTree = "<group>"; };
 		520000000000000000000012 /* GameController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameController.swift; sourceTree = "<group>"; };
 		520000000000000000000014 /* BundleFiles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BundleFiles.swift; sourceTree = "<group>"; };
-		520000000000000000000016 /* VideoPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoPlayer.swift; sourceTree = "<group>"; };
 		520000000000000000000018 /* Smoke.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Smoke.swift; sourceTree = "<group>"; };
 		52000000000000000000001A /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		52000000000000000000001C /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
@@ -56,7 +54,6 @@
 				520000000000000000000010 /* App.swift */,
 				520000000000000000000012 /* GameController.swift */,
 				520000000000000000000014 /* BundleFiles.swift */,
-				520000000000000000000016 /* VideoPlayer.swift */,
 				520000000000000000000018 /* Smoke.swift */,
 				52000000000000000000001A /* Assets.xcassets */,
 				52000000000000000000001C /* PrivacyInfo.xcprivacy */,
@@ -142,7 +139,6 @@
 				520000000000000000000011 /* App.swift */,
 				520000000000000000000013 /* GameController.swift */,
 				520000000000000000000015 /* BundleFiles.swift */,
-				520000000000000000000017 /* VideoPlayer.swift */,
 				520000000000000000000019 /* Smoke.swift */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
