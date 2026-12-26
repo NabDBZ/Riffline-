@@ -168,7 +168,7 @@ function abandon(cancel){
 async function playable(s,role){
  const [song,sounds]=await Promise.all([loadSong(s),Music.loadAudience()])
  if(sounds===false&&cfg.crowd)toast('Foule indisponible')
- return {...song,role,stem:null,dynamic:cfg.live}
+ return {...song,role,stem:cfg.live&&song.stems?await AddSong.stem(song,role):null,dynamic:cfg.live}
 }
 function articulation(notes,g){
  const beat=60/g.song.bpm
@@ -347,7 +347,7 @@ async function launch(s,lessonSong=false){
  document.documentElement.style.setProperty('--accent',({inferno:'#ff632c',volt:'#60f7ee',neon:'#ff78ed',frost:'#8af3ff'})[theme])
  session.countBeat=60/song.bpm
  await resumeAt(from-4*session.countBeat,true)
- }catch(err){Music.stop();if(mode==='tube')Tube.open();else if(mode==='tutorial')lesson(2);else if(mode==='arena')Arena.restore();else if(mode==='overdrive')Rush.setup();else if(mode==='season')Season.setup();else if(run)route();else lobby();toast(err.message)}
+ }catch(err){Music.stop();if(mode==='tube')AddSong.resume();else if(mode==='tutorial')lesson(2);else if(mode==='arena')Arena.restore();else if(mode==='overdrive')Rush.setup();else if(mode==='season')Season.setup();else if(run)route();else lobby();toast(err.message)}
 }
 async function resumeAt(offset,countdown=false){
  const g=session
@@ -368,7 +368,7 @@ function showPause(){
  dialog('Pause',safe(g.song.title)+' · '+fmt(pausedAt-g.from)+' / '+fmt(g.to-g.from)+statusText(g)+recap(g)+Arena.recapFight(g),
  btn('Reprendre',()=>resumeAt(pausedAt),'cta')+soundcheck(g)+(run||g.fight||mode==='overdrive'?'':btn('Recommencer',()=>launch(g.song,mode==='tutorial')))+
  btn('Réglages et latence',()=>openSettings())+
- btn(g.kind52==='radio'?Face52.t('Terminer la série','End set'):g.fight?'Sortir du combat':run?'Quitter la tournée':'Quitter le morceau',()=>{if(g.fight)return Arena.leave();if(g.kind52==='radio')return Face52.stopRadio();if(run)abandon(showPause);else{Music.stop();mode==='tube'?Tube.open():mode==='season'?Season.setup():mode==='overdrive'?Rush.setup():mode==='tutorial'?lesson(0):lobby()}}),modeNames[mode])
+ btn(g.kind52==='radio'?Face52.t('Terminer la série','End set'):g.fight?'Sortir du combat':run?'Quitter la tournée':'Quitter le morceau',()=>{if(g.fight)return Arena.leave();if(g.kind52==='radio')return Face52.stopRadio();if(run)abandon(showPause);else{Music.stop();mode==='tube'?AddSong.resume():mode==='season'?Season.setup():mode==='overdrive'?Rush.setup():mode==='tutorial'?lesson(0):lobby()}}),modeNames[mode])
 }
 function flash(text,kind=''){
  let e=$('feel');e.textContent=text;e.className=kind;e.animate([{opacity:1,transform:'translateY(5px) scale(.85)'},{opacity:1,transform:'scale(1.08)',offset:.28},{opacity:0,transform:'translateY(-9px)'}],{duration:400,fill:'both'})
@@ -570,7 +570,7 @@ function finish(won){
  const g=session;if(!g||g.finished)return
  if(mode==='face52')won=Face52.win(g,won)
  g.finished=true;cancelAnimationFrame(frameId);Music.stop();Music.sfx(won?'win':'fail')
- if(g.song.tube)return Tube.result(g,won)
+ if(g.song.own)return Take.result(g)
  Shop.earn(g,g.fight?g.fight.ko&&g.fight.hp>0:won)
  Legends52.complete(g,g.fight?g.fight.ko&&g.fight.hp>0:won)
  Season.earn(g,won)
@@ -670,7 +670,7 @@ function closeSettings(){
  else if(fromSettings.startsWith('rush'))Rush.restore()
  else if(fromSettings==='control')Hall.screen()
  else if(fromSettings==='pause')showPause()
- else if(fromSettings.startsWith('tube'))Tube.open()
+ else if(/^(tube|add)/.test(fromSettings))AddSong.resume()
  else if(fromSettings.startsWith('shelf'))Shelf.restore()
  else if(fromSettings==='ready')impactReady()
  else if(fromSettings.startsWith('arena'))Arena.restore()
@@ -802,7 +802,7 @@ function startKey(){if(cal)return;if(page==='face52Setup'){highlight(active.leng
  }else if(page==='pause'||page==='settings'||page==='cal')back();else activate()}
 function press(i,on,lag=0){
  if(page==='testKramer')return
- if(page==='tubeRec'){Tube.record(i,on);return}
+ if(page==='tubeRec'){Take.record(i,on);return}
  if(on&&held.has(i))return
  if(on)held.add(i);else held.delete(i)
  $('pad'+i)?.classList.toggle('lit',on)

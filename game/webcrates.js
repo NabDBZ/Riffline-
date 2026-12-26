@@ -47,7 +47,7 @@ async function pick(){
   if(!extensions.includes(filename.split('.').pop().toLowerCase())||!file.size||file.size>limit)return {invalid:true,filename}
   const old=rows.find(r=>r.stamp===stamp(file)),id=old?.id||'local-'+uuid()
   pending.set(id,file)
-  return {id,filename,title:'',artist:'',album:'',genre:'',cached:!!old}
+  return {id,filename,title:'',artist:'',album:'',genre:'',cached:!!old,...(old?.meta.stems?{stems:old.meta.stems}:{})}
  })
 }
 async function audio(id){
@@ -60,7 +60,7 @@ async function command({op,id,song}){
  if(op==='list')return (await read('songs')).map(r=>({...r.meta,id:r.id,local44:true,missing:false}))
  if(!idOK(id))throw Error('Identifiant invalide')
  if(op==='chart')return (await read('songs',id))?.data
- if(op==='forget'){pending.delete(id);return write(['songs','files'],tx=>{tx.objectStore('songs').delete(id);tx.objectStore('files').delete(id)})}
+ if(op==='forget'){pending.delete(id);return write(['songs','files'],tx=>{tx.objectStore('songs').delete(id);for(const key of [id,...roleIds.map(r=>id+'/'+r)])tx.objectStore('files').delete(key)})}
  if(op==='save'){
   const file=pending.get(id),old=await read('songs',id)
   if(!file&&!old||song?.id!==id||!song.charts||!Number.isFinite(song.duration))throw Error('Analyse invalide')
@@ -77,6 +77,17 @@ async function command({op,id,song}){
  }
  throw Error('Opération inconnue')
 }
+// Separate instruments of a song, stored beside it.
+async function keep(id,files){
+ if(!idOK(id))throw Error('Identifiant invalide')
+ try{await write(['files'],tx=>{for(const role of roleIds)if(files[role])tx.objectStore('files').put(files[role],id+'/'+role)})}
+ catch(e){throw Error(e?.name==='QuotaExceededError'?'Espace insuffisant sur cet appareil.':'Enregistrement impossible dans ce navigateur.')}
+}
+async function stem(id,role){
+ const file=idOK(id)&&roleIds.includes(role)&&await read('files',id+'/'+role)
+ if(!file)throw Error('Partie absente')
+ return file.arrayBuffer()
+}
 // Dropping audio files on the page opens the same import as the button.
 addEventListener('dragover',e=>{if(e.dataTransfer?.types.includes('Files'))e.preventDefault()})
 addEventListener('drop',e=>{
@@ -85,8 +96,8 @@ addEventListener('drop',e=>{
  e.preventDefault()
  if(['game','load','crateBatch','tubeRec'].includes(page))return
  dropped=files
- Crates.open(()=>home(6),i=>{mode='arcade';selected=i;section=0;lobby()})
+ if(!page.startsWith('add'))AddSong.open(()=>home('add52'))
  Crates.run()
 })
-return {postMessage:command,audio}
+return {postMessage:command,audio,choose,offer:files=>{dropped=files},keep,stem}
 })()

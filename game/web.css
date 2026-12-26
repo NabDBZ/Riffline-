@@ -19,6 +19,15 @@ html[data-tube] #syncinfo{display:none}
 .tubeRec{display:flex;flex-direction:column;gap:2vh}.tubeRec .frets{padding:1.5vh 0;gap:1.1vw}.tubeRec .frets div{width:7vw;height:7vw;font-size:2.6vw}.tubeRec h2{font-size:min(4vw,7vh)}
 .tubeSong{width:min(52vw,760px)}.tubeLink{width:100%;padding:.7em .9em;border:1px solid #ffffff44;background:#151316}
 .tubeLink input{width:100%;background:none;border:0;outline:none}
+/* Add a song */
+.addHub{width:min(84vw,1240px)!important;align-items:start!important}.addHub>.stack:first-child{gap:1.5vh}
+.addDrop{padding:2.6vh 1.4em!important}.addDrop span{display:block;text-align:center}.addDrop small{display:block;margin-top:.5em;color:#3b3136!important}
+.addPaste{display:flex;gap:.7em}.addPaste .searchBox{flex:1;width:auto}.addPaste .btn{flex:none;width:auto}
+.addOffer{border:1px solid #60ffeb88!important;background:#0c2f3ae6!important}.addOffer b{color:#60ffeb}
+.addWave{height:11vh;min-height:44px;width:min(84vw,1240px);display:flex;gap:.4%;align-items:center}
+.addWave i{flex:1;border-radius:1em;background:linear-gradient(to top,var(--c),color-mix(in srgb,var(--c),white 36%))}
+.layout.addSong{width:min(84vw,1240px);align-items:start}.addParts{max-height:38vh;overflow-y:auto}.addParts .choice small{max-width:52%;overflow:hidden}
+.app button[onclick="full()"]{display:none}
 input{user-select:text;-webkit-user-select:text}
 /* Phones and tablets */
 #touch52,#rotate52{display:none}

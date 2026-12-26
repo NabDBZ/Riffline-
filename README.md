@@ -58,8 +58,11 @@ La branche `riffline-web` fait tourner le même jeu dans un navigateur, sans ins
 - **Téléphone et tablette** : ouvre l’adresse puis ajoute-la à l’écran d’accueil depuis le menu du navigateur. Le jeu se joue à l’horizontale, un doigt par couleur, sans médiator. **Réglages → Boutons tactiles** choisit entre de larges boutons et les zones sur le manche.
 - **Hors ligne** : après une première visite complète, le navigateur garde une copie du jeu. YouTube demande toujours une connexion.
 - **Clavier** : **Réglages → Clavier · choisir mes touches** propose quatre dispositions et permet de changer chaque touche, J2 compris. Une touche déjà prise est échangée avec l’autre action.
-- **Tes fichiers** : l’import copie la musique dans le navigateur de l’appareil. Rien n’est envoyé. N’importe que de la musique que tu as le droit d’utiliser.
-- **YouTube** : colle un lien, tape les notes pendant la vidéo, puis joue ta partition ou partage-la. Le lien partagé contient le titre et les notes, jamais le son. La vidéo passe par le lecteur officiel, reste visible et ne rapporte ni médiators ni expérience. Certaines vidéos interdisent la lecture sur d’autres sites.
+- **Ajouter un morceau** : un seul écran pour un fichier, un lien YouTube, le lien d’un ami ou des instruments séparés. L’import copie la musique dans le navigateur de l’appareil. Rien n’est envoyé. N’importe que de la musique que tu as le droit d’utiliser.
+- **Ta version** : tape le morceau une fois. Le jeu cale tes notes sur les attaques, corrige le retard d’un casque sans fil et peut reprendre tes mesures jusqu’à la fin.
+- **Envoyer mes notes** : le lien contient le titre, les notes et quelques repères, jamais le son. Ton ami choisit sa propre copie du même enregistrement et le jeu recale les notes dessus. Une reprise ou un remix est refusé.
+- **Instruments séparés** : si tu as les pistes (guitare, basse, batterie…), le jeu écrit chaque partie d’après son instrument et la retire du mix quand tu la rates. Sans mix complet, il l’assemble lui-même. Le jeu ne sépare pas les instruments d’un morceau fini.
+- **YouTube** : colle un lien, tape les notes pendant la vidéo, puis joue ta partition ou partage-la. La vidéo passe par le lecteur officiel, reste visible et ne rapporte ni médiators ni expérience. Certaines vidéos interdisent la lecture sur d’autres sites.
 - **Spotify** : ses [règles pour développeurs](https://developer.spotify.com/policy) interdisent la création de jeux. Riffline ne l’utilise donc pas.
 
 ## Installation
