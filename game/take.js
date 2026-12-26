@@ -134,6 +134,7 @@ function reader(code,version){
  return {byte,number,text,notes}
 }
 async function share(title,url){
+ if(Platform.app){window.webkit.messageHandlers.rifflineHost.postMessage({op:'share',value:url});return}
  try{
   if(Platform.touch&&navigator.share){await navigator.share({title:'Riffline · '+title,url});return}
   await navigator.clipboard.writeText(url);toast(t('Lien copié. Il contient tes notes, jamais la musique.','Link copied. It holds your notes, never the music.'))

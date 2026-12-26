@@ -56,6 +56,7 @@ Les spectateurs des premiers rangs sont modélisés dans Blender et rendus hors 
 La branche `riffline-web` fait tourner le même jeu dans un navigateur, sans installation. Elle n’est pas encore hébergée. Pour l’essayer, lance `node scripts/serve.cjs` puis ouvre `http://localhost:5210`. N’importe quel hébergeur de fichiers statiques en HTTPS peut servir le dossier `game`.
 
 - **Téléphone et tablette** : ouvre l’adresse puis ajoute-la à l’écran d’accueil depuis le menu du navigateur. Le jeu se joue à l’horizontale, un doigt par couleur, sans médiator. **Réglages → Boutons tactiles** choisit entre de larges boutons et les zones sur le manche.
+- **iPhone et iPad** : le dossier [`ios`](ios/README.md) contient l’application, qui embarque le jeu complet. Elle se construit sur un Mac et s’envoie à TestFlight.
 - **Hors ligne** : après une première visite complète, le navigateur garde une copie du jeu. YouTube demande toujours une connexion.
 - **Clavier** : **Réglages → Clavier · choisir mes touches** propose quatre dispositions et permet de changer chaque touche, J2 compris. Une touche déjà prise est échangée avec l’autre action.
 - **Ajouter un morceau** : un seul écran pour un fichier, un lien YouTube, le lien d’un ami ou des instruments séparés. L’import copie la musique dans le navigateur de l’appareil. Rien n’est envoyé. N’importe que de la musique que tu as le droit d’utiliser.
