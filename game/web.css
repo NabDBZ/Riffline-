@@ -59,7 +59,7 @@ input{user-select:text;-webkit-user-select:text}
  .touch body:not(.home){font-size:min(1.6vw,3.15vh)}
  .touch body:not(.home) footer{display:none}
  .touch body:not(.home) nav{height:12vh;min-height:44px}
- .touch body.lobby:not(.home) main,.touch body.settings main{overflow-y:auto;justify-content:flex-start;scrollbar-width:none;padding-bottom:3vh}
+ .touch body.lobby:not(.home) main,.touch body.settings main{overflow-y:auto;justify-content:flex-start;scrollbar-width:none;padding:0 12px 3vh;margin-inline:-12px}
  .touch .lobby .layout,.touch .settings .layout{width:auto}
  .touch .dialog{max-height:94vh;overflow-y:auto;width:min(66vw,640px)}
  html[data-tube] #tube52{top:1vh}
