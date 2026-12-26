@@ -162,7 +162,7 @@ function drawBass(g,c,now){
  for(let i=0;i<L;i++){
   c.lineWidth=5;c.strokeStyle=colors[i]+'66';c.beginPath();c.moveTo(x(i,0),102);c.lineTo(x(i,1),680);c.stroke()
   dot(c,x(i,1),680,39,p.keys.has(i)?colors[i]:'#111326')
-  text(c,p2keys[i],x(i,1),695,43,p.keys.has(i)?'#16142b':colors[i])
+  text(c,window.Keys?Keys.short(10+i):p2keys[i],x(i,1),695,43,p.keys.has(i)?'#16142b':colors[i])
  }
  for(let i=p.i;i<p.notes.length;i++){
   const n=p.notes[i],z=1-(n.t-now)/g.travel
@@ -182,7 +182,7 @@ function drawMemory(g,c,now){
  for(let i=0;i<N;i++){
   const X=(i+.5)*580/N+30,z=Math.max(0,1-Math.abs((answer?u-N-.5:u)-i)*1.6)
   dot(c,X,151,31+14*z,answer?(z>.4?'#fffddd':'#453e61'):u>=i?colors[a.seq[i]]:'#342f48')
-  text(c,answer?'?':u>=i?('ASDFG'[a.seq[i]]):'·',X,162,31,z>.4||!answer&&u>=i?'#160e2b':'#e1dafd')
+  text(c,answer?'?':u>=i?(window.Keys?Keys.short(a.seq[i]):'ASDFG'[a.seq[i]]):'·',X,162,31,z>.4||!answer&&u>=i?'#160e2b':'#e1dafd')
  }
  if(answer){
   c.fillStyle='#87ffe0';c.fillRect(30,231,580*clamp((u-N)/N,0,1),9)

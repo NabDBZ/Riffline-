@@ -1,10 +1,10 @@
 // Local files stay at their source. The catalogue contains only the titles
 // and counters. Decode at most one new master at a time during import.
 window.Crates=(()=>{
- const bridge=window.RifflinePC?{postMessage:window.RifflinePC.crates}:window.webkit?.messageHandlers?.crates
+ const bridge=window.RifflinePC?{postMessage:window.RifflinePC.crates}:window.webkit?.messageHandlers?.crates||window.WebCrates
  const call=(op,args={})=>bridge.postMessage({op,...args})
  let backTo,accept,stopping=false,busy=false,missing=[],report=null
- const signature=5
+ const signature=5,web=!!window.WebCrates&&bridge===window.WebCrates
  const supported=()=>!!bridge
  const persisted=()=>imports.filter(s=>s.local44)
  function merge(info){
@@ -27,10 +27,14 @@ window.Crates=(()=>{
   if(!data?.charts)throw Error('Retrouve le fichier dans Importer.')
   return {...s,...data}
  }
- async function audio(s,signal){
+ async function bytes(s,signal){
+  if(bridge===window.WebCrates)return bridge.audio(s.id)
   const r=await fetch('riffline://local/'+s.id,{signal})
   if(!r.ok)throw Error('Fichier absent ou modifié. Sélectionne-le à nouveau.')
-  const data=await r.arrayBuffer()
+  return r.arrayBuffer()
+ }
+ async function audio(s,signal){
+  const data=await bytes(s,signal)
   if(signal?.aborted)throw Error('Lecture annulée')
   const buffer=await Music.ctx.decodeAudioData(data)
   if(s.duration&&Math.abs(s.duration-buffer.duration)>.035)throw Error('Fichier modifié. Relance l’analyse.')
@@ -102,12 +106,13 @@ window.Crates=(()=>{
   const count=persisted().length
   const r=report,first=r?.added[0]||r?.existing[0]
   const callout=first?btn('Jouer · '+safe(first.title),()=>{section=0;selected=Math.max(0,songs().findIndex(s=>s.id===first.id));accept(selected)},'cta clip'):''
-  const pick=btn(icon('add')+' Choisir des fichiers ou dossiers',run,first?'btn':'cta')
+  const pick=btn(icon('add')+(web?Face52.t(' Choisir des fichiers',' Choose files'):' Choisir des fichiers ou dossiers'),run,first?'btn':'cta')
   const manage=count+missing.length?btn('Gérer les imports',()=>manager()):''
+  const tube=web?btn(icon('play')+Face52.t(' Jouer sur YouTube',' Play on YouTube'),()=>Tube.open(panel)):''
   const quantity=(n,word)=>n+' '+word+(n>1?'s':'')
-  const message=r?'<b>'+quantity(r.added.length,'ajout')+' · '+quantity(r.existing.length,'déjà présent')+' · '+quantity(r.errors.length,'échec')+(r.left?' · '+quantity(r.left,'restant'):'')+'</b>'+(r.errors.length?'<div class="crateErrors">'+r.errors.map(e=>'<p>'+safe(e)+'</p>').join('')+'</div>':'<p>Les titres prêts sont disponibles dans ta bibliothèque et en Survie.</p>'):'<b>Un album ou toute une sélection</b><p>Choisis des dossiers décompressés, y compris leurs sous-dossiers. Les morceaux déjà analysés sont reconnus au prochain import.</p>'
+  const message=r?'<b>'+quantity(r.added.length,'ajout')+' · '+quantity(r.existing.length,'déjà présent')+' · '+quantity(r.errors.length,'échec')+(r.left?' · '+quantity(r.left,'restant'):'')+'</b>'+(r.errors.length?'<div class="crateErrors">'+r.errors.map(e=>'<p>'+safe(e)+'</p>').join('')+'</div>':'<p>Les titres prêts sont disponibles dans ta bibliothèque et en Survie.</p>'):'<b>Un album ou toute une sélection</b><p>'+(web?Face52.t('Choisis un ou plusieurs fichiers, ou dépose-les sur la page. Les morceaux déjà analysés sont reconnus.','Choose one or more files, or drop them on the page. Songs you already analyzed are recognized.'):'Choisis des dossiers décompressés, y compris leurs sous-dossiers. Les morceaux déjà analysés sont reconnus au prochain import.')+'</p>'
   const art=Array.from({length:51},(_,i)=>'<i style="height:'+Math.round(12+68*Math.abs(Math.cos(i*.73)*Math.cos(i*.145))+(i%5)*3)+'%;--c:'+colors[Math.floor(i/11)]+'"></i>').join('')
-  shell('<div class="cratePanel">'+title('Bibliothèque   /   '+quantity(count,'import')+(missing.length?' · '+quantity(missing.length,'indisponible'):''),'Studio d’import')+'<article><div class="crateWave">'+art+'</div>'+message+'<p>Lead, rythmique et basse · 3 niveaux par rôle</p></article><div class="crateActions">'+callout+pick+manage+'</div><p>FLAC, WAV, MP3, M4A, AIFF… Le jeu lit les originaux sur ton ordinateur. Garde-les à leur emplacement.</p></div>')
+  shell('<div class="cratePanel">'+title('Bibliothèque   /   '+quantity(count,'import')+(missing.length?' · '+quantity(missing.length,'indisponible'):''),'Studio d’import')+'<article><div class="crateWave">'+art+'</div>'+message+'<p>Lead, rythmique et basse · 3 niveaux par rôle</p></article><div class="crateActions">'+callout+pick+manage+tube+'</div><p>'+(web?Face52.t('Tes fichiers restent sur cet appareil : le jeu les copie dans ce navigateur et n’envoie rien. Importe seulement de la musique que tu as le droit d’utiliser.','Your files stay on this device: the game copies them into this browser and uploads nothing. Only import music you have the right to use.'):'FLAC, WAV, MP3, M4A, AIFF… Le jeu lit les originaux sur ton ordinateur. Garde-les à leur emplacement.')+'</p></div>')
  }
  function manager(at=0){
   const list=[...missing,...persisted()]

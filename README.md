@@ -51,6 +51,17 @@ Les spectateurs des premiers rangs sont modélisés dans Blender et rendus hors 
 - En Survie ou en Duel libre, surveille les gestes des 12 boss et joue les notes marquées pour contrer leurs attaques.
 - Découvre la saison 1 depuis l’accueil, récupère tes récompenses en une seule fois et personnalise ton artiste dans la Loge.
 
+## Édition web, Android et iOS
+
+La branche `riffline-web` fait tourner le même jeu dans un navigateur, sans installation. Elle n’est pas encore hébergée. Pour l’essayer, lance `node scripts/serve.cjs` puis ouvre `http://localhost:5210`. N’importe quel hébergeur de fichiers statiques en HTTPS peut servir le dossier `game`.
+
+- **Téléphone et tablette** : ouvre l’adresse puis ajoute-la à l’écran d’accueil depuis le menu du navigateur. Le jeu se joue à l’horizontale, un doigt par couleur, sans médiator. **Réglages → Boutons tactiles** choisit entre de larges boutons et les zones sur le manche.
+- **Hors ligne** : après une première visite complète, le navigateur garde une copie du jeu. YouTube demande toujours une connexion.
+- **Clavier** : **Réglages → Clavier · choisir mes touches** propose quatre dispositions et permet de changer chaque touche, J2 compris. Une touche déjà prise est échangée avec l’autre action.
+- **Tes fichiers** : l’import copie la musique dans le navigateur de l’appareil. Rien n’est envoyé. N’importe que de la musique que tu as le droit d’utiliser.
+- **YouTube** : colle un lien, tape les notes pendant la vidéo, puis joue ta partition ou partage-la. Le lien partagé contient le titre et les notes, jamais le son. La vidéo passe par le lecteur officiel, reste visible et ne rapporte ni médiators ni expérience. Certaines vidéos interdisent la lecture sur d’autres sites.
+- **Spotify** : ses [règles pour développeurs](https://developer.spotify.com/policy) interdisent la création de jeux. Riffline ne l’utilise donc pas.
+
 ## Installation
 
 | Plateforme | Installation |
@@ -79,3 +90,7 @@ Les outils de développement et le réseau servent uniquement à préparer les d
 Les installateurs sont écrits dans `dist`. Le code du jeu est commun aux deux éditions. Le dossier `mac` contient l’hôte Cocoa/WebKit et le pilote de lecture du récepteur Kramer. Le dossier `win` contient l’hôte Electron qui embarque son moteur, le sélecteur de fichiers et la persistance locale.
 
 La [compilation de publication](.github/workflows/release.yml) construit les deux versions quand le fichier VERSION change sur main. Les tests vérifient notamment les 108 partitions, les scènes, les modèles des artistes, les combats, le jeu à deux et les styles de la Loge. Le test Windows ouvre le jeu compilé dans un profil provisoire et vérifie le menu, le catalogue, la foule, le rendu 3D et le mode Rétro 16.
+
+## Licence
+
+Les fichiers ajoutés pour l’édition web sont sous [licence MIT](LICENSES/MIT.txt). Le jeu d’origine appartient à NabDBZ, qui autorise cette édition, et n’a pas de licence publique. Le détail est dans [LICENSING.md](LICENSING.md).

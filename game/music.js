@@ -961,7 +961,7 @@ function chart(song,role='lead',difficulty=1){
 let part=null,crowdVoice=null,audience={},audienceReady=null
 async function loadAudience(){
  if(!audienceReady)audienceReady=Promise.all(['cheer','applause','boo','rock','rap','metal','pop','blues','alt','rave', 'kop', 'lantern', 'punk', 'disco', 'rodeo'].map(async key=>{
-  const response=await fetch('riffline://bundle/'+key)
+  const response=await fetch(Platform.asset(key))
   if(!response.ok)throw Error('Foule indisponible')
   audience[key]=await ctx.decodeAudioData(await response.arrayBuffer())
  })).catch(()=>{audienceReady=null;return false})

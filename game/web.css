@@ -1,0 +1,57 @@
+/* SPDX-License-Identifier: MIT */
+/* Keyboard screen */
+.keys52 .layout{gap:3vw;width:86vw}.keys52 .stack{gap:.62vh}
+.keyRow{display:flex;align-items:center;gap:.8em;padding:.42em .9em!important}.keyRow span{flex:1}
+.keycap{min-width:2.4em;text-align:center;font:800 .95em/1 var(--mono);padding:.5em .6em;border:1px solid #ffffff55;border-bottom-width:3px;border-radius:.4em;background:#1b2030;color:#fff}
+.keyRow.lit{border-color:var(--color)!important}.keyRow.lit .keycap{background:var(--color);border-color:var(--color);color:#0d0c0d}
+.keyRow.learn{border-color:#ffe365!important}.keyRow.learn .keycap{color:transparent;background:repeating-linear-gradient(-45deg,#ffe36555 0 .3em,transparent .3em .6em)}
+.keyProbe{padding:.35em .9em}.keyProbe b{font:900 1.5em var(--heading);color:var(--hot)}#keyHelp{max-width:86vw}
+/* YouTube: nothing is ever drawn over the player */
+#tube52{position:fixed;right:1.5vw;top:3vh;width:max(200px,35vw);height:max(200px,19.7vw);z-index:6;background:#000}
+#tube52 iframe,#tube52>div{display:block;width:100%;height:100%;border:0}
+html[data-tube] :is(#world,#hud,#ui){width:calc(100% - max(200px,35vw) - 3vw)}
+html[data-tube] #ui .page{padding:0 2.5vw}html[data-tube] #ui nav .line,html[data-tube] #ui footer{display:none}
+html[data-tube] #ui .dialog{width:min(92%,640px)}
+html[data-tube] #hud #mission{display:none}html[data-tube] #performance,html[data-tube] #vibe{width:10vw}
+html[data-tube] #performance{right:1vw}html[data-tube] #vibe{left:1vw}
+html[data-tube] .points,html[data-tube] .streak{width:12vw}html[data-tube] #combo{font-size:4.6vw}html[data-tube] #score{font-size:2.4vw}
+html[data-tube] #syncinfo{display:none}
+.tubeRec{display:flex;flex-direction:column;gap:2vh}.tubeRec .frets{padding:1.5vh 0;gap:1.1vw}.tubeRec .frets div{width:7vw;height:7vw;font-size:2.6vw}.tubeRec h2{font-size:min(4vw,7vh)}
+.tubeSong{width:min(52vw,760px)}.tubeLink{width:100%;padding:.7em .9em;border:1px solid #ffffff44;background:#151316}
+.tubeLink input{width:100%;background:none;border:0;outline:none}
+input{user-select:text;-webkit-user-select:text}
+/* Phones and tablets */
+#touch52,#rotate52{display:none}
+.touch,.touch body{overscroll-behavior:none;-webkit-text-size-adjust:100%;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.touch body{touch-action:manipulation}
+.touch #touch52:not([hidden]){display:block;position:fixed;inset:46% 0 0;z-index:5;touch-action:none;user-select:none;-webkit-user-select:none}
+.tLane{position:absolute;top:0;bottom:0;pointer-events:none}
+.neck .tLane.lit{background:linear-gradient(transparent,color-mix(in srgb,var(--color) 34%,transparent))}
+.wide52 #world,.wide52 #hud{height:78%}
+.touch #touch52.spread{inset:auto 0 0;height:36%;display:flex;gap:.8vw;padding:14% 1vw max(1.2vh,env(safe-area-inset-bottom));padding-top:0}
+.touch #touch52.spread[hidden]{display:none}
+.spread .tLane{position:relative;flex:1;display:flex;align-items:flex-end}
+.spread .tLane i{width:100%;height:58%;border:2px solid var(--color);border-radius:1.6vh;background:color-mix(in srgb,var(--color) 22%,#0c0b12)}
+.spread .tLane.lit i{background:var(--color);box-shadow:0 0 3vh var(--color)}
+.wide52 #lanes{visibility:hidden}
+.tPower{position:absolute;right:max(1.2vw,env(safe-area-inset-right));top:-22px;width:clamp(44px,13vh,72px);height:clamp(44px,13vh,72px);display:grid;place-items:center;border-radius:50%;background:#ffda3c;color:#1a1204;font-size:clamp(20px,6vh,34px);box-shadow:0 0 3vh #ffda3caa;z-index:2}.neck .tPower{top:50%}.tPower[hidden]{display:none}
+.tPower svg{width:1em;height:1em}
+.touch #boost40{pointer-events:auto}.touch #pause{width:44px;height:44px;padding:0}
+.touch .choice .value svg{padding:.5em;margin:-.5em;box-sizing:content-box}
+.touch .frets div{pointer-events:auto}
+@media(max-height:520px){
+ .touch body:not(.home){font-size:min(1.6vw,3.15vh)}
+ .touch body:not(.home) footer{display:none}
+ .touch body:not(.home) nav{height:12vh;min-height:44px}
+ .touch body.lobby:not(.home) main,.touch body.settings main{overflow-y:auto;justify-content:flex-start;scrollbar-width:none;padding-bottom:3vh}
+ .touch .lobby .layout,.touch .settings .layout{width:auto}
+ .touch .dialog{max-height:94vh;overflow-y:auto;width:min(66vw,640px)}
+ html[data-tube] #tube52{top:1vh}
+ .touch #hud:has(#concert47) #mission{top:15.8vh}
+ .touch #hud:not(.arena) :is(.points,.streak){top:26%}
+}
+.touch .page{padding-left:max(4vw,env(safe-area-inset-left));padding-right:max(4vw,env(safe-area-inset-right))}
+@media(orientation:portrait) and (max-width:700px){
+ .touch #rotate52{display:grid;place-items:center;position:fixed;inset:0;z-index:50;background:#041022;color:#60ffeb;text-align:center;font:900 italic 22px var(--heading);text-transform:uppercase}
+ #rotate52 svg{width:96px;height:96px;display:block;margin:0 auto 18px}
+}

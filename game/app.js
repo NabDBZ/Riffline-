@@ -8,7 +8,7 @@ const cfg={house:-1,audience:-1,fx:1,excerpts:true,crowd:75,live:true,role:0,dif
 if(cfg.binding.length!==7||new Set(cfg.binding).size!==7)cfg.binding=defaults.slice()
 function saveCfg(){save('prefs2',cfg);Music.volume(cfg.vol/100)}
 saveCfg()
-const roles=['Lead','Rythmique','Basse'],roleIds=['lead','rhythm','bass'],roleInfo=['Joue les riffs et les mélodies dans le haut du mix.','Suis les attaques et les accents des accords.','Ancre le groupe avec les fréquences graves.'],levels=['Débutant','Intermédiaire','Difficile'],themes=['Auto','Fournaise','Orage','Néon','Givre'],themeIds=['','inferno','volt','neon','frost'],modeNames={face52:'Riffline',retro:'Rétro 16',season:'Saison 1',market:'Boutique',overdrive:'Overdrive',arcade:'Arcade',practice:'Studio',tour:'Tournée',arena:'Survie 2.0',loge:'La loge',shelf:'Bibliothèque',control:'Régie',tutorial:'Tutoriel'}
+const roles=['Lead','Rythmique','Basse'],roleIds=['lead','rhythm','bass'],roleInfo=['Joue les riffs et les mélodies dans le haut du mix.','Suis les attaques et les accents des accords.','Ancre le groupe avec les fréquences graves.'],levels=['Débutant','Intermédiaire','Difficile'],themes=['Auto','Fournaise','Orage','Néon','Givre'],themeIds=['','inferno','volt','neon','frost'],modeNames={tube:'YouTube',face52:'Riffline',retro:'Rétro 16',season:'Saison 1',market:'Boutique',overdrive:'Overdrive',arcade:'Arcade',practice:'Studio',tour:'Tournée',arena:'Survie 2.0',loge:'La loge',shelf:'Bibliothèque',control:'Régie',tutorial:'Tutoriel'}
 const modeKeys=['arcade','tour','arena','practice','tutorial','loge','shelf','control','overdrive','market','season','retro']
 const shapes={bolt:'M14 2 4 14h7l-1 8 10-13h-7z',gear:'M10 2h4l.7 2.7 2.3 1.2 2.6-.7 2 3.5-2 2v2.6l2 2-2 3.5-2.6-.7-2.3 1.2L14 22h-4l-.7-2.7L7 18l-2.6.8-2-3.5 2-2v-2.6l-2-2 2-3.5 2.6.7 2.3-1.2z M15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0',full:'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6',next:'m7 3 10 9-10 9',prev:'m17 3-10 9 10 9',play:'M6 3v18l14-9z',add:'M12 3v18M3 12h18',fire:'M12 22C0 21 3 11 8 7c0 3 2 4 2 4 3-3 2-8 1-10 11 6 14 20 1 21zM10 21q-3-3 3-8 4 6 0 8',disc:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0M6 10q1-4 5-4m2 12q4-1 5-4',shield:'M12 2 3 6v6q1 6 9 10 8-4 9-10V6zM8 12l3 3 5-6',heart:'M12 21 3 12C-2 5 7 0 12 6 17 0 26 5 21 12z',star:'M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z',time:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M12 5v7l4 3',up:'M12 22V3M4 11l8-8 8 8',sound:'M4 10v4M8 6v12M12 2v20M16 6v12M20 9v6'}
 const icon=n=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="'+shapes[n]+'"/></svg>'
@@ -41,7 +41,7 @@ function mount(markup,at=0){
  highlight(at,true);if(page==='lobby'&&!active[focus]?.classList.contains('pick'))ui.querySelector('.selected')?.scrollIntoView({block:'nearest'});updateDevice();Shop.mounted();RivalMotion.poster()
 }
 function activate(dir=1){const el=active[focus];if(el){Music.sfx('select');actions[+el.dataset.n]?.(dir)}}
-function clear(p,back){if(window.Foundry&&p!=='pause'){Foundry.stop();Players.stop()}if(p==='load'||p==='game'){$('toast').className='';clearTimeout(toastTimer)}Audition.enter(p);page=p;actions=[];active=[];learn=-1;onBack=back||home;document.body.className=p==='home'?'home':p==='game'||p==='pause'?'inplay':p==='settings'||p==='cal'?'settings':'lobby '+mode;hud.hidden=!['game','pause'].includes(p)}
+function clear(p,back){if(window.Foundry&&p!=='pause'){Foundry.stop();Players.stop()}if(p==='load'||p==='game'){$('toast').className='';clearTimeout(toastTimer)}Audition.enter(p);page=p;window.Touch?.view(p);actions=[];active=[];learn=-1;onBack=back||home;document.body.className=p==='home'?'home':p==='game'||p==='pause'?'inplay':p==='settings'||p==='cal'?'settings':'lobby '+mode;hud.hidden=!['game','pause'].includes(p)}
 function back(){if(page==='powers'&&Drive.exitLearn())return;if(learn>=0){learn=-1;settings(focus);return}Music.sfx('back');onBack()}
 const dot=i=>'<i class="pip" style="--color:'+colors[i]+'"></i>'
 function shell(content,at=0,right=''){
@@ -49,9 +49,9 @@ function shell(content,at=0,right=''){
  const foot='<footer><div class="line"><span class="hint"><span class="key">↑ ↓</span> Parcourir</span><span class="hint">'+dot(0)+' Valider</span>'+(page==='home'?'<button class="hint" onclick="openSettings()">'+dot(4)+' Réglages</button>':'<button class="hint" onclick="back()">'+dot(1)+' Retour</button>')+'</div><div class="line">'+(right||'<span class="hint"><span class="key">↵</span> Valider</span><span class="hint"><span class="key">Échap</span> Retour</span>')+'</div></footer>'
  mount('<div class="page">'+top+'<main>'+content+'</main>'+foot+'</div>',at)
 }
-function full(){window.RifflinePC?window.RifflinePC.fullscreen():window.webkit?.messageHandlers.fullscreen.postMessage(1)}
+function full(){if(Platform.web)return Platform.fullscreen();window.RifflinePC?window.RifflinePC.fullscreen():window.webkit?.messageHandlers.fullscreen.postMessage(1)}
 function title(k,h){return '<div class="title"><small>'+k+'</small><h2>'+h+'</h2></div>'}
-function updateDevice(){let e=$('device');if(e){e.classList.toggle('ok',!!unit&&!unit.includes('indisponible')&&!unit.includes('attente'));e.innerHTML='<i></i>'+safe(unit||'Clavier · A S D F G')}}
+function updateDevice(){let e=$('device');if(e){e.classList.toggle('ok',!!unit&&!unit.includes('indisponible')&&!unit.includes('attente'));e.innerHTML='<i></i>'+safe(unit||(Touch.active()?Face52.t('Écran tactile','Touch screen'):'Clavier · '+Keys.frets()))}}
 function device(s){
  const lostFirst=unit.includes('Kramer Guitar · USB actif')&&!s.includes('Kramer Guitar · USB actif')
  const lostSecond=unit.includes('J2 · Kramer USB actif')&&!s.includes('J2 · Kramer USB actif')
@@ -130,7 +130,7 @@ $('import').onchange=async e=>{
  }catch(err){if(mode==='arena')Arena.fileDone();else if(mode==='season')Season.setup();else lobby();toast(err.message)}
 }
 async function loadSong(s){
- if(s.buffer)return s
+ if(s.buffer||s.tube)return s
  for(const key of cache.keys())if(key!==s.id)cache.delete(key)
  if(s.local44){
   if(!cache.has(s.id)){
@@ -326,7 +326,7 @@ async function launch(s,lessonSong=false){
  if(!stageReady){Stage.init($('world'));stageReady=true}
  Stage.reset()
  const theme=themeIds[cfg.theme]||song.theme
- session={taps:[],tapped:0,kept:0,dropped:0,lastTap:-Infinity,sustain:null,song,notes,from,to,mod,role,diff,rate,theme,idx:0,score:0,hits:0,combo:0,best:0,perfect:0,mistakes:0,shield:has(1)?3:0,lives:5,times:[],boost:-Infinity,streak:0,beat:-10,loop:1,finished:false,window:([.195,.144,.105][diff]+(has(2)?.03:0))*rate,travel:[3.25,2.55,2.08][diff]*(mod===1?.8:1)*[1.18,1,.84][cfg.speed],strum:lessonSong?true:playCfg.strum}
+ session={taps:[],tapped:0,kept:0,dropped:0,lastTap:-Infinity,sustain:null,song,notes,from,to,mod,role,diff,rate,theme,idx:0,score:0,hits:0,combo:0,best:0,perfect:0,mistakes:0,shield:has(1)?3:0,lives:5,times:[],boost:-Infinity,streak:0,beat:-10,loop:1,finished:false,window:([.195,.144,.105][diff]+(has(2)?.03:0))*rate,travel:[3.25,2.55,2.08][diff]*(mod===1?.8:1)*[1.18,1,.84][cfg.speed],strum:Touch.active()?false:lessonSong?true:playCfg.strum}
  Face52.prep(session)
  Feel52.arrange(session,mode,Face52.id())
  notes=session.notes;from=session.from;to=session.to
@@ -342,12 +342,12 @@ async function launch(s,lessonSong=false){
  Legends52.start(session);Partner52.start(session)
  Music.setPublic(session.genre,song.bpm*rate)
  $('songname').textContent=song.title;$('part').textContent=(Feel52.label(session)||roles[role])+' · '+levels[diff]+' · '+song.bpm+' BPM'+(rate!==1?' · '+Math.round(100*rate)+' %':'')
- $('duration').textContent=fmt(Math.round(to-from));$('lanes').innerHTML=colors.map((c,i)=>'<b style="color:'+c+';opacity:'+(i>2+diff?.25:1)+'">'+(unit.includes('USB actif')?labels[i]:'ASDFG'[i])+'</b>').join('')
+ $('duration').textContent=fmt(Math.round(to-from));$('lanes').innerHTML=colors.map((c,i)=>'<b style="color:'+c+';opacity:'+(i>2+diff?.25:1)+'">'+(unit.includes('USB actif')?labels[i]:Touch.active()?'':safe(Keys.short(i)))+'</b>').join('')
  $('anthem').textContent=$('feel').textContent='';$('count').textContent='';$('hud').className=mode
  document.documentElement.style.setProperty('--accent',({inferno:'#ff632c',volt:'#60f7ee',neon:'#ff78ed',frost:'#8af3ff'})[theme])
  session.countBeat=60/song.bpm
  await resumeAt(from-4*session.countBeat,true)
- }catch(err){Music.stop();if(mode==='tutorial')lesson(2);else if(mode==='arena')Arena.restore();else if(mode==='overdrive')Rush.setup();else if(mode==='season')Season.setup();else if(run)route();else lobby();toast(err.message)}
+ }catch(err){Music.stop();if(mode==='tube')Tube.open();else if(mode==='tutorial')lesson(2);else if(mode==='arena')Arena.restore();else if(mode==='overdrive')Rush.setup();else if(mode==='season')Season.setup();else if(run)route();else lobby();toast(err.message)}
 }
 async function resumeAt(offset,countdown=false){
  const g=session
@@ -368,7 +368,7 @@ function showPause(){
  dialog('Pause',safe(g.song.title)+' · '+fmt(pausedAt-g.from)+' / '+fmt(g.to-g.from)+statusText(g)+recap(g)+Arena.recapFight(g),
  btn('Reprendre',()=>resumeAt(pausedAt),'cta')+soundcheck(g)+(run||g.fight||mode==='overdrive'?'':btn('Recommencer',()=>launch(g.song,mode==='tutorial')))+
  btn('Réglages et latence',()=>openSettings())+
- btn(g.kind52==='radio'?Face52.t('Terminer la série','End set'):g.fight?'Sortir du combat':run?'Quitter la tournée':'Quitter le morceau',()=>{if(g.fight)return Arena.leave();if(g.kind52==='radio')return Face52.stopRadio();if(run)abandon(showPause);else{Music.stop();mode==='season'?Season.setup():mode==='overdrive'?Rush.setup():mode==='tutorial'?lesson(0):lobby()}}),modeNames[mode])
+ btn(g.kind52==='radio'?Face52.t('Terminer la série','End set'):g.fight?'Sortir du combat':run?'Quitter la tournée':'Quitter le morceau',()=>{if(g.fight)return Arena.leave();if(g.kind52==='radio')return Face52.stopRadio();if(run)abandon(showPause);else{Music.stop();mode==='tube'?Tube.open():mode==='season'?Season.setup():mode==='overdrive'?Rush.setup():mode==='tutorial'?lesson(0):lobby()}}),modeNames[mode])
 }
 function flash(text,kind=''){
  let e=$('feel');e.textContent=text;e.className=kind;e.animate([{opacity:1,transform:'translateY(5px) scale(.85)'},{opacity:1,transform:'scale(1.08)',offset:.28},{opacity:0,transform:'translateY(-9px)'}],{duration:400,fill:'both'})
@@ -570,6 +570,7 @@ function finish(won){
  const g=session;if(!g||g.finished)return
  if(mode==='face52')won=Face52.win(g,won)
  g.finished=true;cancelAnimationFrame(frameId);Music.stop();Music.sfx(won?'win':'fail')
+ if(g.song.tube)return Tube.result(g,won)
  Shop.earn(g,g.fight?g.fight.ko&&g.fight.hp>0:won)
  Legends52.complete(g,g.fight?g.fight.ko&&g.fight.hp>0:won)
  Season.earn(g,won)
@@ -650,7 +651,7 @@ function openSettings(){
  if(page==='face52Replay')Legends52.pauseReplay(true)
  if(page==="crateBatch")return
  if(cal)endCal()
- if(!['settings','cal','learn'].includes(page))fromSettings=page
+ if(!['settings','cal','learn','keys'].includes(page))fromSettings=page
  settings()
 }
 function closeSettings(){
@@ -669,6 +670,7 @@ function closeSettings(){
  else if(fromSettings.startsWith('rush'))Rush.restore()
  else if(fromSettings==='control')Hall.screen()
  else if(fromSettings==='pause')showPause()
+ else if(fromSettings.startsWith('tube'))Tube.open()
  else if(fromSettings.startsWith('shelf'))Shelf.restore()
  else if(fromSettings==='ready')impactReady()
  else if(fromSettings.startsWith('arena'))Arena.restore()
@@ -686,7 +688,8 @@ function settings(at=0){
  clear('settings',closeSettings)
  const step=(title,k,delta,min,max,fmt)=>choice(title,fmt(cfg[k]),d=>{cfg[k]=clamp(cfg[k]+delta*d,min,max);saveCfg();settings(focus)})
  let left=choice('Mix',cfg.live?'Interactif':'Original',()=>{cfg.live=!cfg.live;saveCfg();settings(focus);toast('Effet au prochain morceau')})+btn(icon('sound')+' Calibrer le son',()=>calIntro('audio'))+step('Retard audio','audio',5,-300,300,signed)+btn(icon('time')+' Calibrer l’image',()=>calIntro('visual'))+step('Avance visuelle','visual',5,-300,300,signed)+step('Volume','vol',5,0,100,n=>n+' %')+step('Foule','crowd',5,0,100,n=>n+' %')+step('Défilement','speed',1,0,2,n=>['Lent','Normal','Rapide'][n])+choice('Langue',Lang.english()?'English':'Français',Lang.flip)+btn('Terminé',closeSettings,'cta')
- let right=labels.map((s,i)=>btn((i<5?dot(i):'↕')+s+'<span class="pill">'+(cfg.binding[i]===defaults[i]?'Kramer':'Personnalisé')+' · '+(i<5?'ASDFG'[i]:i===5?'↑':'↓')+'</span>',()=>{learn=i;$('learn').textContent='Appuie sur le bouton pour « '+s+' » ou Échap pour annuler.'},'btn pad','id="pad'+i+'" style="--color:'+(colors[i]||'#eee')+'"')).join('')
+ let right=labels.map((s,i)=>btn((i<5?dot(i):'↕')+s+'<span class="pill">'+(cfg.binding[i]===defaults[i]?'Kramer':'Personnalisé')+' · '+safe(Keys.short(i))+'</span>',()=>{learn=i;$('learn').textContent='Appuie sur le bouton pour « '+s+' » ou Échap pour annuler.'},'btn pad','id="pad'+i+'" style="--color:'+(colors[i]||'#eee')+'"')).join('')
+ right=(Touch.active()?Touch.option():'')+btn(icon('bolt')+Face52.t(' Clavier · choisir mes touches',' Keyboard · choose my keys'),()=>{const at=focus;Keys.open(()=>settings(at))},'btn')+right
  right+=(fromSettings==='pause'||run?'':btn('Balance sur Chrome en feu',soundcheckIntro))+btn('Restaurer les touches Kramer',()=>{cfg.binding=defaults.slice();cfg.hid=[];delete cfg.driveKeys;saveCfg();settings(focus)})
  shell(title('Réglages / Son et image','Calibration')+'<div class="layout"><div class="stack">'+left+'</div><div class="stack">'+right+'<p id="learn">Teste les touches ou clique sur une ligne pour la modifier.</p></div></div>',at,'<span class="hint">'+dot(2)+dot(3)+' Ajuster · 5 ms</span>')
 }
@@ -727,9 +730,10 @@ function calResult(c){
 }
 let lessonIndex=0,lessonLock=false
 function lesson(step){
- clear('lesson',()=>step?lesson(step-1):home(4));tutorialStep=step;lessonIndex=0;lessonLock=false
- const titleText=['Les cinq couleurs','Le médiator','En rythme'][step],desc=['Appuie sur chaque couleur dans l’ordre indiqué, de gauche à droite. Au clavier, utilise A S D F G.','Tiens la couleur allumée et gratte une fois. Recommence pour les trois notes. Au clavier, tiens la lettre et appuie sur Espace.','Sur la piste, tiens la bonne couleur et gratte quand la note arrive dans l’anneau. Tiens les notes avec traînée. Sur un anneau blanc, change de couleur sans gratter. Tu vas jouer douze notes au ralenti.'][step]
- shell('<div class="stack center">'+title('Tutoriel · 0'+(step+1)+' / 03',titleText)+'<p>'+desc+'</p><div class="frets">'+colors.map((c,i)=>'<div id="fret'+i+'" style="--color:'+c+'">'+('ASDFG'[i])+'</div>').join('')+'</div><h3 id="lesson">'+(step===2?'Objectif · 8 notes sur 12':'')+'</h3><div class="actions">'+btn(step===2?'Jouer le riff':'Passer cette étape',()=>{if(step===2)launch(Music.catalog[0],true);else lesson(step+1)},step===2?'cta':'btn')+btn('Gestes avancés',()=>Feel52.guide(()=>lesson(step)))+'</div></div>')
+ if(step===1&&Touch.active())step=2
+ clear('lesson',()=>step?lesson(Touch.active()?0:step-1):home(4));tutorialStep=step;lessonIndex=0;lessonLock=false
+ const titleText=['Les cinq couleurs','Le médiator','En rythme'][step],tactile=Touch.active(),desc=[tactile?Face52.t('Touche chaque couleur dans l’ordre indiqué, de gauche à droite.','Tap each color in the order shown, from left to right.'):Face52.t('Appuie sur chaque couleur dans l’ordre indiqué, de gauche à droite. Au clavier, utilise ','Press each color in the order shown, from left to right. On the keyboard, use ')+safe(Keys.frets())+'.',Face52.t('Tiens la couleur allumée et gratte une fois. Recommence pour les trois notes. Au clavier, tiens la touche de la couleur et appuie sur ','Hold the lit color and strum once. Do it for all three notes. On the keyboard, hold the color key and press ')+safe(Keys.short(5))+'.',tactile?Face52.t('Touche la bonne couleur quand la note arrive dans l’anneau. Garde le doigt posé sur les notes avec traînée. Tu vas jouer douze notes au ralenti.','Tap the right color when the note reaches its ring. Keep your finger down on notes with a trail. You will play twelve notes in slow motion.'):'Sur la piste, tiens la bonne couleur et gratte quand la note arrive dans l’anneau. Tiens les notes avec traînée. Sur un anneau blanc, change de couleur sans gratter. Tu vas jouer douze notes au ralenti.'][step]
+ shell('<div class="stack center">'+title('Tutoriel · 0'+(tactile&&step?2:step+1)+' / 0'+(tactile?2:3),titleText)+'<p>'+desc+'</p><div class="frets">'+colors.map((c,i)=>'<div id="fret'+i+'" style="--color:'+c+'">'+(tactile?'':safe(Keys.short(i)))+'</div>').join('')+'</div><h3 id="lesson">'+(step===2?'Objectif · 8 notes sur 12':'')+'</h3><div class="actions">'+btn(step===2?'Jouer le riff':'Passer cette étape',()=>{if(step===2)launch(Music.catalog[0],true);else lesson(step+1)},step===2?'cta':'btn')+btn('Gestes avancés',()=>Feel52.guide(()=>lesson(step)))+'</div></div>')
  if(step<2)lessonDraw()
 }
 function lessonDraw(){
@@ -798,6 +802,7 @@ function startKey(){if(cal)return;if(page==='face52Setup'){highlight(active.leng
  }else if(page==='pause'||page==='settings'||page==='cal')back();else activate()}
 function press(i,on,lag=0){
  if(page==='testKramer')return
+ if(page==='tubeRec'){Tube.record(i,on);return}
  if(on&&held.has(i))return
  if(on)held.add(i);else held.delete(i)
  $('pad'+i)?.classList.toggle('lit',on)
@@ -838,10 +843,13 @@ function keys(e){
   return
  }
  if(Shelf.key(e))return
+ if(Tube.typing(e))return
  if(e.metaKey||e.altKey||e.ctrlKey)return
- const k=e.key.toUpperCase(),down=e.type==='keydown'
- if(page==='game'&&session?.kind52==='coop'&&Partner52.key(e.code==='Semicolon'?';':k,down,e.repeat)){e.preventDefault();return}
- if(page==='game'&&['U','I','V'].includes(k)){e.preventDefault();if(k==='V')Drive.vibrato(down);else if(down&&!e.repeat)Drive.fire(+(k==='I'));return}
+ if(Keys.capture(e))return
+ const k=e.key.toUpperCase(),down=e.type==='keydown',slot=Keys.slot(e.code),playing=Keys.playing()
+ if(page==='game'&&session?.kind52==='coop'&&slot>9&&Partner52.key('HJKL;'[slot-10],down,e.repeat)){e.preventDefault();return}
+ if(page==='game'&&slot>6&&slot<10){e.preventDefault();if(slot===9)Drive.vibrato(down);else if(down&&!e.repeat)Drive.fire(slot-7);return}
+ if(playing&&slot>=0&&slot<7){e.preventDefault();if(!e.repeat)page==='testKramer'?Keys.probe(slot,down):press(slot,down);return}
  if(page.startsWith('season')&&down&&!e.repeat&&Season.key(k)){e.preventDefault();return}
  if(page==='pieces'&&down&&Pieces.key(k,e.repeat)){e.preventDefault();return}
  if(page==='locker'&&down&&Locker.key(k,e.repeat)){e.preventDefault();return}
@@ -861,14 +869,15 @@ function keys(e){
  else if(active[focus]?.classList.contains('choice')&&!active[focus].classList.contains('plot'))activate(k==='ARROWLEFT'?-1:1)
  else highlight(focus+(k==='ARROWLEFT'?-1:1),true)
  return}
- let i=k.length===1?'ASDFG'.indexOf(k):-1
+ if(playing)return
+ let i=slot<7?slot:-1
  if(k==='ARROWUP'||k===' ')i=5;if(k==='ARROWDOWN')i=6
  if(i>=0){e.preventDefault();if(learn>=0)return;if(k===' '&&page!=='game'&&!cal&&page!=='lesson'){if(down&&!e.repeat)activate();else if(!down)held.delete(i);return}press(i,down)}
 }
 onkeyup=onkeydown=keys
 window.onfocus=()=>Audition.sleep(false)
 window.suspendGame=()=>{window.Partner52?.clearKeys();window.Legends52?.pauseReplay(true);Drive.vibrato(false);if(page==='game')pauseGame();held.clear();prev=0}
-onblur=()=>{Audition.sleep(true);window.suspendGame();if(cal){const guided=cal.guide;endCal();if(guided)soundcheckIntro();else settings()}}
+onblur=()=>{if(Tube.focused())return;Audition.sleep(true);window.suspendGame();if(cal){const guided=cal.guide;endCal();if(guided)soundcheckIntro();else settings()}}
 function impactReady(){
  mode='practice';section=3;selected=0;tempo=2
  clear('ready',home)
